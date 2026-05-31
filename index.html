@@ -38,15 +38,16 @@
     width: calc(100% - 40px);
     box-shadow: 10px 10px 30px var(--shadow-dark, #bebebe), -10px -10px 30px var(--shadow-light, #ffffff);
     z-index: 1000;
-    display: none;
+    display: flex;                    /* always flex for layout measurement */
     flex-direction: column;
     gap: 10px;
     opacity: 0;
+    pointer-events: none;
     transition: opacity 0.25s ease;
 }
 .tutorial-bubble.active {
-    display: flex;
     opacity: 1;
+    pointer-events: auto;
 }
 .tutorial-bubble .avatar { font-size: 32px; }
 .tutorial-bubble .step-text { font-size: 14px; color: #2d2d2d; line-height: 1.4; }
@@ -71,14 +72,16 @@
     border-right: 10px solid transparent;
     display: none;
 }
-.tutorial-bubble.arrow-down::after {
+/* arrow points UP (bubble below target) */
+.tutorial-bubble.arrow-up::after {
     display: block;
     border-bottom: 12px solid var(--bg);
     bottom: 100%;
     left: var(--arrow-offset, 50%);
     transform: translateX(-50%);
 }
-.tutorial-bubble.arrow-up::after {
+/* arrow points DOWN (bubble above target) */
+.tutorial-bubble.arrow-down::after {
     display: block;
     border-top: 12px solid var(--bg);
     top: 100%;
@@ -230,7 +233,7 @@
             max-width: 500px;
             flex: 1 1 auto;
             justify-content: center;
-            gap: 14px;                   /* increased gap for breathing room */
+            gap: 14px;
             padding: 8px 0;
         }
         .board {
@@ -256,6 +259,7 @@
             text-transform: uppercase;
             box-shadow: 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light);
             transition: box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+            will-change: transform, box-shadow;   /* improve animation performance */
         }
         .tile.correct { background: var(--tile-correct-bg); color: var(--tile-correct-text); box-shadow: inset 5px 5px 10px var(--tile-correct-shadow-dark), inset -5px -5px 10px var(--tile-correct-shadow-light); animation: revealTile 0.45s ease; }
         .tile.misplaced { background: var(--tile-misplaced-bg); color: var(--tile-misplaced-text); box-shadow: inset 5px 5px 10px var(--tile-misplaced-shadow-dark), inset -5px -5px 10px var(--tile-misplaced-shadow-light); animation: revealTile 0.45s ease; }
@@ -278,6 +282,9 @@
         @keyframes shakeTile { 0%,100%{transform:translateX(0)}15%{transform:translateX(-8px)}30%{transform:translateX(8px)}45%{transform:translateX(-6px)}60%{transform:translateX(6px)}75%{transform:translateX(-3px)}90%{transform:translateX(3px)} }
         @keyframes winBounce { 0%{transform:translateY(0)}20%{transform:translateY(-18px)}35%{transform:translateY(4px)}50%{transform:translateY(-8px)}65%{transform:translateY(2px)}80%{transform:translateY(-3px)}100%{transform:translateY(0)} }
         .toast-container { position:fixed; top:90px; left:50%; transform:translateX(-50%); z-index:100; pointer-events:none; display:flex; flex-direction:column; align-items:center; gap:8px; }
+        @media (max-height: 500px) {
+            .toast-container { top: 60px; }  /* keep toasts visible on short screens */
+        }
         .toast {
             background:var(--toast-bg); color:var(--toast-text); padding:12px 28px; border-radius:28px;
             font-size:14px; font-weight:600; letter-spacing:0.5px; opacity:0; transform:translateY(-20px);
@@ -333,8 +340,8 @@
         .key.absent { background:var(--key-absent-bg); color:var(--key-absent-text); box-shadow:inset 4px 4px 8px var(--key-absent-shadow-dark), inset -4px -4px 8px var(--key-absent-shadow-light); }
         .message-area {
             text-align:center;
-            min-height: 36px;           /* increased to accommodate longer win messages */
-            padding: 6px 0;             /* adds breathing space above & below the text */
+            min-height: 36px;
+            padding: 6px 0;
             font-size:13px;
             color:#666;
             letter-spacing:0.5px;
@@ -390,7 +397,7 @@
             <span class="title">Wordle</span>
             <span class="subtitle">Neumorphic</span>
         </div>
-        <button class="hint-btn" id="hintBtn" title="Hint (3 remaining)">💡 Hint (<span id="hintCount">3</span>)</button>
+        <button class="hint-btn" id="hintBtn" title="Hint">💡 Hint (<span id="hintCount">3</span>)</button>
         <button class="new-game-btn" id="newGameBtn" title="New Game">⟳ New</button>
     </div>
 
@@ -422,6 +429,7 @@
                 guesses: Array(MAX_GUESSES).fill(''),
                 gameStatus: 'playing',
                 isRevealing: false,
+                isAnimating: false,      // true while shake/bounce animations run
                 keyboardStates: {},
                 hintsUsed: 0,
             };
@@ -510,7 +518,7 @@
                 3: ["Nicely done! You cracked it in three. 👏","Three guesses — solid and skillful! 🌱","A hat‑trick of accuracy! Three tries! 🎩","Three steps, one victory. You're sharp! 🧩","Efficient and clever. Three guesses! ⭐","Three tries is nothing to sneeze at! 😄","Great puzzle solving — three guesses! 🧵","Three and done. You're clearly an expert! 📚","Three guesses! That's the sweet spot. 🍬","On the third try, you triumphed! 🏁","You pieced it together in just three! 🧶","Three guesses, zero hesitation. Nice! 🥉","Crisp thinking. Three tries! 🧼","Third time's the charm! You nailed it! 🍀","Three guesses, pure strategy. 💡","You solved it in three — above average! 📈","Three guesses, one proud moment. 😊","Tricky word, but three tries did the job! 🔧","Three guesses, a perfect balance of luck and skill. ⚖️","Third guess, flawless logic. 🧠","You sniffed it out in three! 🐕","Three tries, elegant solution. 🎨","You cracked the code in three. 🔐","Three guesses — you're in the zone. 🧘","Three guesses, but it felt like two. 😎","Third try's a winner! Great job! 👍","Three guesses, no stress. You're cool. 🧊","You danced around the word and nailed it in three. 🥳","Three guesses, true Wordle finesse. 🌟","Third guess, and the puzzle surrenders. 🏳️","You tamed the word in just three tries. 🦁","Three guesses, and you're all smiles. 😁","Third attempt, perfect execution. 💯","Three guesses — that's a winning formula. 🧪","You figured it out with room to spare. Three tries! 🕊️","Three guesses, clean and satisfying. 🧽","Third time's the charm, without a doubt. 💯","Three guesses, and it all clicked. 🖱️","You made the word behave in three. 👌","Three guesses — you're a Wordle natural. 🌳"],
                 4: ["Solid work. Four guesses isn't bad at all. 🙂","Four tries, one win. That's a job well done! 👍","You got there in four. Steady and smart! 📏","Four guesses — that's a respectable score. 🏡","No rush, just right. Four guesses! 🐢","You figured it out in four. Good job! 🧮","Four steps to victory. That's the average zone! 📊","A little thinking, a little luck. Four! 🍀","Four tries. Clean and confident play! 🧹","Well done! Four guesses earns a nod. 🤝","Four guesses — you're right on track. 🛤️","Smooth solving in four moves. 🎵","Four tries, no drama. Nice work! ✌️","You kept your cool and solved in four. 😌","Four guesses, one smile. You did it! 😊","Four tries, but you made it look easy. 😎","That was a steady climb to victory. Four guesses! 🧗","Four guesses — not too fast, not too slow. 🐻","You cracked it in four. Perfectly paced. ⏱️","Four tries, no sweat. You're consistent. 🔄","Four guesses, and the word is yours. ✌️","Solid four‑guess solve. I'm impressed. 🤩","You stayed calm and collected. Four guesses! 🧘‍♂️","Four tries, a thoughtful solve. 💭","Nothing wrong with a four‑guess win! 🏅","Four guesses — you gave it a good think. 🤔","You chipped away and got it in four. 🪓","Four guesses, classic Wordle style. 👔","Four tries, and the puzzle is no more. 🚮","You worked it out in four. Nice logic! 🗝️","Four guesses — the Goldilocks win. Not too hot, not too cold. 🐻‍❄️","Four tries, one happy player. 😄","You solved it in four — that's a winner! 🥇","Four guesses, well played. 🎮","You got it in four. Take a bow. 🎭","Four tries, steady hands. 🙌","Four guesses — you know your words. 📖","No lucky first guess, but four gets it done. 🍀","Four tries, and you're moving on! 🚶","Four guesses — you've earned a cookie. 🍪"],
                 5: ["Phew, that was tight! Better luck next time. 😅","Five guesses — a real brain teaser! 🧠","Down to the wire, but you made it! ⏳","Fifth try's the charm! Well fought! ⚔️","That one put up a fight, but you won! 🥊","Five guesses — a true word wrestle. 🤼","You solved it with one guess to spare! 😬","Almost a nail‑biter, but you cracked it! 💅","Five tries, maximum effort! 💯","You didn't give up, and it paid off! 🏁","A tough puzzle, but five guesses sufficed. 🧩","Whew! Five guesses, deep thinking! 🌊","You wrangled that word in five. 🤠","Five guesses, but a win is a win! 🎉","Persistent and victorious in five! 🏅","Five guesses — you really earned it. 👏","That word didn't want to be found, but you found it! 🔍","Five tries, and you're breathing a sigh of relief. 😤","It wasn't easy, but five guesses did it. 💪","Five guesses — a hard‑earned victory. 🥵","You refused to lose, and won in five. 🚫","Five tries, and the word finally gave in. 🏳️","That was a mental workout! Five guesses! 🏋️","Five guesses — a real test of endurance. 🏃","You showed patience and got it in five. 🧘","Fifth time's the charm, barely! 😅","Five tries, but you're still the champion! 🏆","You dug deep and solved it in five. ⛏️","Five guesses — the word had no more tricks. 🃏","A cliffhanger, but five guesses saved the day. 🎢","Five tries, one relieved exhale. 😮‍💨","You squeezed through with five guesses. 🚪","That was tense, but five guesses won it! 😰","Five guesses — a real back‑and‑forth. 🏓","You didn't let it slip away. Five tries! 🖐️","Fifth guess, and the puzzle is history. 📜","Five guesses, but the win tastes just as sweet. 🍯","You outsmarted it in five. Hats off! 🎩","Five tries, pure determination. 🔥","Five guesses — you stared into the abyss and won. 👀"],
-                6: ["Well… you got there. I'm not saying anything. 🤐","Last guess hero! That was close! 🦸","Six guesses — cutting it fine! 🪒","You really used every chance, huh? 😅","A win on the final attempt! Dramatic! 🎭","Down to the last tile. Phew! 😮‍💨","Six guesses, one relieved exhale. 💨","That word nearly escaped, but you grabbed it! 🤏","Maximum guesses, maximum satisfaction? 🤔","The longest road, but you arrived! 🛣️","Six tries — you earned this one! 🏋️","Last guess thrill! Never doubted you (maybe). ✨","Sixth time's the charm! Phew! 🍀","A real cliffhanger ending! 🎢","You survived six rounds. Respect. 🫡","Six guesses… better late than never, right? 🐌","You squeezed it in on the final try! 🗜️","Six guesses — a true test of character. 🎭","You went the distance and won! 🥅","Last guess, and the word finally appeared. 👻","Six tries, zero room for error. 😰","You stared down the word and didn't blink. Six guesses! 👀","Six guesses, but the victory dance is still on. 😌","That was like disarming a bomb. Six guesses! 💣","Six tries — you're the king of comebacks! 👑","You needed every guess, but you made it. 🙈","Six guesses — that's called 'using all your resources'. 📚","On the sixth try, the word whispered 'I surrender'. 🏳️","Six guesses, one happy ending. 📖","You barely squeezed through, but it counts! 🏁","Sixth guess, and the tension was real. 😬","Last guess, best guess. You're a survivor! 🏝️","Six tries — I was starting to worry. 😅","You pulled it out of the fire. Six guesses! 🔥","Six guesses, but you got the last laugh. 😂","You danced with danger and won in six. 🏁","Last chance, last word, last laugh. You did it! 🎤","Six guesses — you made the word work for it. ⛏️","You don't make it look easy, but you make it look done. Six guesses! 🛠️","Sixth guess, and the puzzle is no more. You rule! 🥳"]
+                6: ["Well… you got there. I'm not saying anything. 🤐","Last guess hero! That was close! 🦸","Six guesses — cutting it fine! 🪒","You really used every chance, huh? 😅","A win on the final attempt! Dramatic! 🎭","Down to the last tile. Phew! 😮‍💨","Six guesses, one relieved exhale. 💨","That word nearly escaped, but you grabbed it! 🤏","Maximum guesses, maximum satisfaction? 🤔","The longest road, but you arrived! 🛣️","Six tries — you earned this one! 🏋️","Last guess thrill! Never doubted you (maybe). ✨","Sixth time's the charm! Phew! 🍀","A real cliffhanger ending! 🎢","You survived six rounds. Respect. 🧐","Six guesses… better late than never, right? 🐌","You squeezed it in on the final try! 🗜️","Six guesses — a true test of character. 🎭","You went the distance and won! 🥅","Last guess, and the word finally appeared. 👻","Six tries, zero room for error. 😰","You stared down the word and didn't blink. Six guesses! 👀","Six guesses, but the victory dance is still on. 😌","That was like disarming a bomb. Six guesses! 💣","Six tries — you're the king of comebacks! 👑","You needed every guess, but you made it. 🙈","Six guesses — that's called 'using all your resources'. 📚","On the sixth try, the word whispered 'I surrender'. 🏳️","Six guesses, one happy ending. 📖","You barely squeezed through, but it counts! 🏁","Sixth guess, and the tension was real. 😬","Last guess, best guess. You're a survivor! 🏝️","Six tries — I was starting to worry. 😅","You pulled it out of the fire. Six guesses! 🔥","Six guesses, but you got the last laugh. 😂","You danced with danger and won in six. 🏁","Last chance, last word, last laugh. You did it! 🎤","Six guesses — you made the word work for it. ⛏️","You don't make it look easy, but you make it look done. Six guesses! 🛠️","Sixth guess, and the puzzle is no more. You rule! 🥳"]
             };
 
             function getWinMessage(guessCount) {
@@ -531,6 +539,8 @@
                 requestAnimationFrame(() => toast.classList.add('show'));
                 setTimeout(() => { toast.classList.add('hide'); toast.addEventListener('transitionend', () => toast.remove()); }, duration);
             }
+            // Expose showToast globally so the tutorial script can use it
+            window.showToast = showToast;
 
             // ── HINT LOGIC ─────────────────────────
             function isRowComplete() { return getCurrentGuessPadded() === state.targetWord; }
@@ -545,6 +555,9 @@
                 const eligible = [];
                 for (let i = 0; i < WORD_LENGTH; i++) if (padded[i] !== target[i]) eligible.push(i);
                 if (eligible.length === 0) return showToast('Word already complete – press Enter!');
+
+                // Disable button to prevent rapid double‑hints
+                hintBtn.disabled = true;
                 const pos = eligible[Math.floor(Math.random() * eligible.length)];
                 let arr = padded.split(''); arr[pos] = target[pos];
                 state.guesses[state.currentRow] = arr.join('');
@@ -555,9 +568,10 @@
                 tile.addEventListener('animationend', function handler() {
                     tile.classList.remove('hint-pulse');
                     tile.removeEventListener('animationend', handler);
+                    updateHintButton();      // re‑enable if hints remain
                 });
 
-                state.hintsUsed++; syncCurrentTile(); updateHintButton();
+                state.hintsUsed++; syncCurrentTile();
             }
 
             // ── GAME LOGIC ─────────────────────────
@@ -586,20 +600,57 @@
                 tiles.forEach((t, i) => setTimeout(() => t.classList.add(feedback[i]), i * 350));
                 setTimeout(cb, 5 * 350 + 200);
             }
-            function shakeRow(row) {
-                getAllTilesInRow(row).forEach(t => { t.classList.add('shake'); t.addEventListener('animationend', function h() { t.classList.remove('shake'); t.removeEventListener('animationend', h); }); });
+
+            // ── ANIMATION HELPERS (with callbacks to block new game) ──
+            function shakeRow(row, callback) {
+                const tiles = getAllTilesInRow(row);
+                let pending = tiles.length;
+                tiles.forEach(t => {
+                    t.classList.add('shake');
+                    function onEnd() {
+                        t.classList.remove('shake');
+                        t.removeEventListener('animationend', onEnd);
+                        pending--;
+                        if (pending === 0 && callback) callback();
+                    }
+                    t.addEventListener('animationend', onEnd);
+                });
             }
-            function winBounceRow(row) {
-                getAllTilesInRow(row).forEach((t, i) => setTimeout(() => { t.classList.add('win-bounce'); t.addEventListener('animationend', function h() { t.classList.remove('win-bounce'); t.removeEventListener('animationend', h); }); }, i * 80));
+
+            function winBounceRow(row, callback) {
+                const tiles = getAllTilesInRow(row);
+                let pending = tiles.length;
+                tiles.forEach((t, i) => {
+                    setTimeout(() => {
+                        t.classList.add('win-bounce');
+                        function onEnd() {
+                            t.classList.remove('win-bounce');
+                            t.removeEventListener('animationend', onEnd);
+                            pending--;
+                            if (pending === 0 && callback) callback();
+                        }
+                        t.addEventListener('animationend', onEnd);
+                    }, i * 80);
+                });
             }
 
             function submitGuess() {
-                if (state.gameStatus !== 'playing' || state.isRevealing) return;
+                if (state.gameStatus !== 'playing' || state.isRevealing || state.isAnimating) return;
                 syncCurrentTile();
-                if (state.currentTile < WORD_LENGTH) { showToast('Not enough letters'); shakeRow(state.currentRow); return; }
+                if (state.currentTile < WORD_LENGTH) {
+                    showToast('Not enough letters');
+                    state.isAnimating = true;
+                    shakeRow(state.currentRow, () => { state.isAnimating = false; });
+                    return;
+                }
                 const guess = state.guesses[state.currentRow];
                 if (!guess || guess.length !== WORD_LENGTH) return;
-                if (!validWordsSet.has(guess)) { showToast('Not in word list'); shakeRow(state.currentRow); return; }
+                if (!validWordsSet.has(guess)) {
+                    showToast('Not in word list');
+                    state.isAnimating = true;
+                    shakeRow(state.currentRow, () => { state.isAnimating = false; });
+                    return;
+                }
                 state.isRevealing = true;
                 const feedback = getFeedback(guess, state.targetWord);
                 applyFeedbackToRow(state.currentRow, feedback, () => {
@@ -608,7 +659,8 @@
                     if (guess === state.targetWord) {
                         state.gameStatus = 'won';
                         updateMessageArea();
-                        winBounceRow(state.currentRow);
+                        state.isAnimating = true;
+                        winBounceRow(state.currentRow, () => { state.isAnimating = false; });
                         updateHintButton();
                         return;
                     }
@@ -651,14 +703,14 @@
 
             function handleVirtualKeyPress(keyLabel) {
                 if (state.gameStatus !== 'playing' && keyLabel !== 'enter') return;
-                if (state.isRevealing) return;
+                if (state.isRevealing || state.isAnimating) return;
                 if (keyLabel === 'enter') submitGuess();
                 else if (keyLabel === 'backspace') removeLetter();
                 else if (/^[a-z]$/.test(keyLabel)) addLetter(keyLabel);
             }
 
             function handlePhysicalKeyPress(e) {
-                if (state.gameStatus !== 'playing' || state.isRevealing) return;
+                if (state.gameStatus !== 'playing' || state.isRevealing || state.isAnimating) return;
                 if (e.ctrlKey || e.altKey || e.metaKey) return;
                 if (e.key === 'Enter') { e.preventDefault(); submitGuess(); }
                 else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); removeLetter(); }
@@ -687,6 +739,7 @@
                 state.guesses = Array(MAX_GUESSES).fill('');
                 state.gameStatus = 'playing';
                 state.isRevealing = false;
+                state.isAnimating = false;
                 state.keyboardStates = {};
                 state.hintsUsed = 0;
             }
@@ -694,7 +747,7 @@
             function pickTargetWord() { return targetWords[Math.floor(Math.random() * targetWords.length)]; }
 
             function newGame() {
-                if (state.isRevealing) return;
+                if (state.isRevealing || state.isAnimating) return;
                 initGame();
                 showToast('New game started', 1200);
             }
@@ -711,16 +764,21 @@
     </script>
 
 <div class="tutorial-bubble" id="tutorialBubble">
-        <span class="avatar">👻</span>
+        <span class="avatar">🧙‍♂️</span>
         <div class="step-text" id="tutorialText"></div>
         <div class="step-progress" id="tutorialProgress"></div>
         <button class="next-btn" id="tutorialNextBtn">Next</button>
     </div>
 
-    <!-- TUTORIAL SCRIPT (after the bubble HTML) -->
+    <!-- TUTORIAL SCRIPT -->
     <script>
         (function() {
-            if (localStorage.getItem('tutorialShown')) return;
+            // localStorage safety
+            let tutorialShown = false;
+            try {
+                tutorialShown = localStorage.getItem('tutorialShown');
+            } catch(e) { /* ignore, show tutorial */ }
+            if (tutorialShown) return;
 
             const steps = [
                 { sel: '#board', text: 'These boxes hold your guess – tap the letters below!', direction: 'below' },
@@ -744,16 +802,24 @@
                 const target = document.querySelector(step.sel);
                 if (!target) return;
 
+                // Make bubble visible (but still with opacity transition) so we can measure it
+                bubble.classList.add('active');
+                // Force layout calculation to get correct dimensions
+                bubble.offsetHeight;
+
                 const targetRect = target.getBoundingClientRect();
                 let top, left;
 
                 if (step.direction === 'below') {
+                    // bubble below target → arrow points UP
                     top = targetRect.bottom + 12;
                 } else {
+                    // bubble above target → arrow points DOWN
                     top = targetRect.top - bubble.offsetHeight - 12;
                 }
                 left = targetRect.left + (targetRect.width / 2) - (bubble.offsetWidth / 2);
 
+                // Keep bubble within viewport
                 left = Math.min(Math.max(left, 10), window.innerWidth - bubble.offsetWidth - 10);
                 top = Math.min(Math.max(top, 10), window.innerHeight - bubble.offsetHeight - 10);
 
@@ -763,12 +829,12 @@
                 const arrowOffset = targetRect.left + targetRect.width / 2 - left;
                 bubble.style.setProperty('--arrow-offset', `${arrowOffset}px`);
 
-                bubble.classList.remove('arrow-down', 'arrow-up');
-                bubble.classList.add(step.direction === 'below' ? 'arrow-down' : 'arrow-up');
+                // Arrow direction: bubble below → arrow-up, bubble above → arrow-down
+                bubble.classList.remove('arrow-up', 'arrow-down');
+                bubble.classList.add(step.direction === 'below' ? 'arrow-up' : 'arrow-down');
 
                 textEl.textContent = step.text;
                 progressEl.textContent = `Step ${currentStep+1} of ${steps.length}`;
-                bubble.classList.add('active');
 
                 document.querySelectorAll('.tutorial-highlight').forEach(el => el.classList.remove('tutorial-highlight'));
                 target.classList.add('tutorial-highlight');
@@ -779,18 +845,31 @@
                 currentStep++;
                 if (currentStep >= steps.length) {
                     bubble.classList.remove('active');
-                    localStorage.setItem('tutorialShown', 'true');
-                    const toast = document.createElement('div');
-                    toast.className = 'toast';
-                    toast.textContent = "✨ You're all set! Have fun ✨";
-                    document.body.appendChild(toast);
-                    setTimeout(() => toast.remove(), 2000);
+                    try { localStorage.setItem('tutorialShown', 'true'); } catch(e) {}
+                    // Use the globally exposed showToast
+                    if (window.showToast) {
+                        window.showToast("✨ You're all set! Have fun ✨", 2000);
+                    } else {
+                        // Fallback in case main script hasn't loaded (unlikely)
+                        const toast = document.createElement('div');
+                        toast.className = 'toast show';
+                        toast.textContent = "✨ You're all set! Have fun ✨";
+                        document.getElementById('toastContainer').appendChild(toast);
+                        setTimeout(() => toast.remove(), 2000);
+                    }
                 } else {
                     positionBubble();
                 }
             }
 
             nextBtn.addEventListener('click', nextStep);
+
+            // Reposition on resize
+            window.addEventListener('resize', () => {
+                if (bubble.classList.contains('active')) positionBubble();
+            });
+
+            // Start after a short delay to let fonts/layout settle
             setTimeout(positionBubble, 500);
         })();
     </script>
