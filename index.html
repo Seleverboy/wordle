@@ -27,6 +27,74 @@
     <meta name="twitter:image" content="https://wordle-neumorphic.vercel.app/preview.png">
 
     <style>
+
+/* ---------- TUTORIAL BUBBLE ---------- */
+.tutorial-bubble {
+    position: fixed;
+    background: var(--bg, #e0e5ec);
+    border-radius: 20px;
+    padding: 16px 20px;
+    max-width: 280px;
+    width: calc(100% - 40px);
+    box-shadow: 10px 10px 30px var(--shadow-dark, #bebebe), -10px -10px 30px var(--shadow-light, #ffffff);
+    z-index: 1000;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+.tutorial-bubble.active {
+    display: flex;
+    opacity: 1;
+}
+.tutorial-bubble .avatar { font-size: 32px; }
+.tutorial-bubble .step-text { font-size: 14px; color: #2d2d2d; line-height: 1.4; }
+.tutorial-bubble .step-progress { font-size: 11px; color: #888; }
+.tutorial-bubble .next-btn {
+    align-self: flex-end;
+    background: var(--bg);
+    border: none;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+}
+.tutorial-bubble::after {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    display: none;
+}
+.tutorial-bubble.arrow-down::after {
+    display: block;
+    border-bottom: 12px solid var(--bg);
+    bottom: 100%;
+    left: var(--arrow-offset, 50%);
+    transform: translateX(-50%);
+}
+.tutorial-bubble.arrow-up::after {
+    display: block;
+    border-top: 12px solid var(--bg);
+    top: 100%;
+    left: var(--arrow-offset, 50%);
+    transform: translateX(-50%);
+}
+.tutorial-highlight {
+    animation: tutorialGlowPulse 1s infinite !important;
+    transform-origin: center;
+}
+@keyframes tutorialGlowPulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 217, 102, 0.7), 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light); }
+    50% { transform: scale(1.03); box-shadow: 0 0 0 6px rgba(255, 217, 102, 0.4), 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 217, 102, 0), 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light); }
+}
+        
         .visually-hidden {
             position: absolute;
             width: 1px;
@@ -639,6 +707,91 @@
             // ── INITIALIZE ──────────────────────────
             buildKeyboard();
             initGame();
+        })();
+    </script>
+
+<div class="tutorial-bubble" id="tutorialBubble">
+        <span class="avatar">👻</span>
+        <div class="step-text" id="tutorialText"></div>
+        <div class="step-progress" id="tutorialProgress"></div>
+        <button class="next-btn" id="tutorialNextBtn">Next</button>
+    </div>
+
+    <!-- TUTORIAL SCRIPT (after the bubble HTML) -->
+    <script>
+        (function() {
+            if (localStorage.getItem('tutorialShown')) return;
+
+            const steps = [
+                { sel: '#board', text: 'These boxes hold your guess – tap the letters below!', direction: 'below' },
+                { sel: '#keyboard', text: 'This neumorphic keyboard works on any device!', direction: 'above' },
+                { sel: '#hintBtn', text: 'Need a hint? Click here to reveal a correct letter.', direction: 'below' },
+                { sel: '#newGameBtn', text: 'Start a fresh puzzle anytime.', direction: 'below' }
+            ];
+
+            let currentStep = 0;
+            const bubble = document.getElementById('tutorialBubble');
+            const textEl = document.getElementById('tutorialText');
+            const progressEl = document.getElementById('tutorialProgress');
+            const nextBtn = document.getElementById('tutorialNextBtn');
+
+            function positionBubble() {
+                if (currentStep >= steps.length) {
+                    bubble.classList.remove('active');
+                    return;
+                }
+                const step = steps[currentStep];
+                const target = document.querySelector(step.sel);
+                if (!target) return;
+
+                const targetRect = target.getBoundingClientRect();
+                let top, left;
+
+                if (step.direction === 'below') {
+                    top = targetRect.bottom + 12;
+                } else {
+                    top = targetRect.top - bubble.offsetHeight - 12;
+                }
+                left = targetRect.left + (targetRect.width / 2) - (bubble.offsetWidth / 2);
+
+                left = Math.min(Math.max(left, 10), window.innerWidth - bubble.offsetWidth - 10);
+                top = Math.min(Math.max(top, 10), window.innerHeight - bubble.offsetHeight - 10);
+
+                bubble.style.top = top + 'px';
+                bubble.style.left = left + 'px';
+
+                const arrowOffset = targetRect.left + targetRect.width / 2 - left;
+                bubble.style.setProperty('--arrow-offset', `${arrowOffset}px`);
+
+                bubble.classList.remove('arrow-down', 'arrow-up');
+                bubble.classList.add(step.direction === 'below' ? 'arrow-down' : 'arrow-up');
+
+                textEl.textContent = step.text;
+                progressEl.textContent = `Step ${currentStep+1} of ${steps.length}`;
+                bubble.classList.add('active');
+
+                document.querySelectorAll('.tutorial-highlight').forEach(el => el.classList.remove('tutorial-highlight'));
+                target.classList.add('tutorial-highlight');
+            }
+
+            function nextStep() {
+                document.querySelectorAll('.tutorial-highlight').forEach(el => el.classList.remove('tutorial-highlight'));
+                currentStep++;
+                if (currentStep >= steps.length) {
+                    bubble.classList.remove('active');
+                    localStorage.setItem('tutorialShown', 'true');
+                    const toast = document.createElement('div');
+                    toast.className = 'toast';
+                    toast.textContent = "✨ You're all set! Have fun ✨";
+                    document.body.appendChild(toast);
+                    setTimeout(() => toast.remove(), 2000);
+                } else {
+                    positionBubble();
+                }
+            }
+
+            nextBtn.addEventListener('click', nextStep);
+            setTimeout(positionBubble, 500);
         })();
     </script>
 </body>
