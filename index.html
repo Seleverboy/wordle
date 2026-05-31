@@ -162,7 +162,7 @@
             max-width: 500px;
             flex: 1 1 auto;
             justify-content: center;
-            gap: 12px;
+            gap: 14px;                   /* increased gap for breathing room */
             padding: 8px 0;
         }
         .board {
@@ -265,7 +265,8 @@
         .key.absent { background:var(--key-absent-bg); color:var(--key-absent-text); box-shadow:inset 4px 4px 8px var(--key-absent-shadow-dark), inset -4px -4px 8px var(--key-absent-shadow-light); }
         .message-area {
             text-align:center;
-            min-height:22px;
+            min-height: 36px;           /* increased to accommodate longer win messages */
+            padding: 6px 0;             /* adds breathing space above & below the text */
             font-size:13px;
             color:#666;
             letter-spacing:0.5px;
@@ -289,7 +290,7 @@
             .title { font-size: 22px; letter-spacing: 5px; }
             .header { padding: 14px 0 8px; }
             .new-game-btn, .hint-btn { font-size: 10px; padding: 8px 12px; }
-            .game-container { gap: 8px; }
+            .game-container { gap: 10px; }
             .toast { font-size: 12px; padding: 10px 22px; }
         }
         @media (max-width: 400px) {
