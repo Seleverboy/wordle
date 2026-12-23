@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://wordle-neumorphic.vercel.app/sitemap.xml
+Sitemap: https://worduels.vercel.app/sitemap.xml
