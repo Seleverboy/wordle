@@ -346,6 +346,8 @@ body.cb .tile.correct{background-image:radial-gradient(rgba(255,255,255,.28) 1.6
 .r-stats div span{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.5px;text-transform:uppercase}
 .result .btn.big{width:100%;justify-content:center;margin-bottom:11px}
 .result .btn.share{width:100%;justify-content:center}
+.result .r-vs{font-weight:800;color:var(--text);font-size:15.5px;overflow-wrap:anywhere}
+#drOppLabel{display:block;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---------- duel 1v1 ---------- */
 .tile.noanim{animation:none!important}
@@ -401,8 +403,9 @@ body.duel-mode .board{--tile:max(34px,min(var(--duel-tile-max),
 .search-note{text-align:center;margin-bottom:18px}
 #duelSearchCancel{width:100%;justify-content:center}
 /* duel quick-phrase chat: one panel that moves between the waiting
-   card, the main column (below the keyboard, so the board keeps its
-   space) and the result card */
+   card and the main column (below the keyboard, so the board keeps
+   its space; pinned beside it on wide screens). It closes when the
+   duel ends and is never inside the result pop-up. */
 .duel-chat{width:100%;max-width:var(--kb-w);padding:14px;border-radius:22px;background:var(--bg);
   display:flex;flex-direction:column;gap:11px;text-align:start;
   box-shadow:6px 6px 12px var(--sd),-6px -6px 12px var(--sl)}
@@ -839,7 +842,8 @@ body.duel-mode .board{--tile:max(34px,min(var(--duel-tile-max),
   <!-- Duel quick-phrase chat. This single panel is moved into the
        waiting card while waiting; during play it sits here — below
        the keyboard on narrow screens, pinned right of the board on
-       wide ones. It closes together with the duel when it ends. -->
+       wide ones. It closes when the duel ends and never appears
+       inside the duel result pop-up. -->
   <section class="duel-chat" id="duelChat" hidden aria-label="Duel chat">
     <div class="duel-chat-head">
       <span class="duel-chat-title">
@@ -1041,6 +1045,37 @@ body.duel-mode .board{--tile:max(34px,min(var(--duel-tile-max),
     <button class="btn" data-close style="width:100%;justify-content:center"><span data-i18n="close">Close</span></button>
   </div>
 </div>
+
+<!-- Duel result pop-up: result, both names, the word, guesses and
+     time, with a copy-result button. No chat in here — the chat
+     closes with the duel. Play Again / Close return to the start
+     screen. -->
+<div class="overlay" id="duelResultModal" role="dialog" aria-modal="true">
+  <div class="card result">
+    <div class="r-emoji" id="drEmoji">🏆</div>
+    <h2 id="drTitle">You won the duel!</h2>
+    <p class="r-sub r-vs" id="drVs" dir="ltr"></p>
+    <div class="meaning" id="drMeaning">
+      <div class="w" id="drWord"></div>
+      <div class="d" id="drDef"></div>
+    </div>
+    <div class="r-stats">
+      <div><b id="drGuesses">–</b><span data-i18n="guesses">Guesses</span></div>
+      <div><b id="drTime" dir="ltr">0:00</b><span data-i18n="time">Time</span></div>
+      <div><b id="drOppGuesses">–</b><span id="drOppLabel">Opponent</span></div>
+    </div>
+    <button class="btn primary big" id="btnDuelPlayAgain">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
+      <span data-i18n="playAgain">Play Again</span>
+    </button>
+    <button class="btn share" id="btnDuelCopyResult">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span data-i18n="copyResult">Copy result</span>
+    </button>
+    <div style="height:10px"></div>
+    <button class="btn share" id="btnDuelResultClose"><span data-i18n="close">Close</span></button>
+  </div>
+</div>
 <script>
 (function(){
 'use strict';
@@ -1094,7 +1129,7 @@ WORDS.ar = {
 })();
 
 var I18N = {
-en:{daily:"Daily",random:"Random",streak:"Streak",hint:"Hint",newGame:"New Game",stats:"Statistics",played:"Played",winPct:"Win %",curStreak:"Streak",maxStreak:"Best streak",guessDist:"Guess distribution",achievements:"Achievements",leaderboard:"Best results",settings:"Settings",theme:"Theme",hard:"Hard Mode",hardDesc:"Revealed hints must be used in later guesses.",colorblind:"Colorblind mode",cbDesc:"Blue and orange tiles with symbols and patterns.",sound:"Sound",soundDesc:"Soft sounds for typing, winning and losing.",vibration:"Vibration",vibDesc:"A light buzz on mistakes and wins (phones).",challenge:"Challenge a friend",yourWord:"Pick a secret word",generate:"Make code",sendCode:"Send this code to your friend",copy:"Copy",or:"or",enterCode:"Got a code from a friend?",play:"Play",hintTitle:"Choose a hint",hintLetter:"Reveal a letter",hintLetterDesc:"One correct letter drops into your row.",hintFirst:"First letter",hintFirstDesc:"Shows how the word starts.",hintDef:"Definition",hintDefDesc:"What the word means, without naming it.",playAgain:"Play Again",share:"Share result",close:"Close",guesses:"Guesses",time:"Time",
+en:{daily:"Daily",random:"Random",streak:"Streak",hint:"Hint",newGame:"New Game",stats:"Statistics",played:"Played",winPct:"Win %",curStreak:"Streak",maxStreak:"Best streak",guessDist:"Guess distribution",achievements:"Achievements",leaderboard:"Best results",settings:"Settings",theme:"Theme",hard:"Hard Mode",hardDesc:"Revealed hints must be used in later guesses.",colorblind:"Colorblind mode",cbDesc:"Blue and orange tiles with symbols and patterns.",sound:"Sound",soundDesc:"Soft sounds for typing, winning and losing.",vibration:"Vibration",vibDesc:"A light buzz on mistakes and wins (phones).",challenge:"Challenge a friend",yourWord:"Pick a secret word",generate:"Make code",sendCode:"Send this code to your friend",copy:"Copy",or:"or",enterCode:"Got a code from a friend?",play:"Play",hintTitle:"Choose a hint",hintLetter:"Reveal a letter",hintLetterDesc:"One correct letter drops into your row.",hintFirst:"First letter",hintFirstDesc:"Shows how the word starts.",hintDef:"Definition",hintDefDesc:"What the word means, without naming it.",playAgain:"Play Again",share:"Share result",copyResult:"Copy result",close:"Close",guesses:"Guesses",time:"Time",
 modeDaily:"Daily word",modeRandom:"Random word",modeChallenge:"Friend challenge",letters:"letters",
 notEnough:"Not enough letters",notInList:"Not in word list",newStarted:"New game started",dailyStarted:"Today's word — same for everyone",
 copied:"Copied!",shareCopied:"Result copied — paste it anywhere",codeCopied:"Challenge code copied",
@@ -1131,7 +1166,7 @@ duelWin:"You won the duel!",duelLose:"You lost the duel",duelDraw:"It's a draw!"
 exitDuel:"Leave duel",leftDuel:"Left the duel",leaveFirst:"Leave the duel first",
 duelCodeCopied:"Room code copied",duelOver:"Duel over",
 themeNames:{light:"Light",dark:"Dark",mint:"Mint",rose:"Rose",sky:"Sky",sand:"Sand"}},
-ar:{daily:"كلمة اليوم",random:"عشوائي",streak:"السلسلة",hint:"تلميح",newGame:"لعبة جديدة",stats:"الإحصائيات",played:"لعبت",winPct:"نسبة الفوز",curStreak:"السلسلة",maxStreak:"أفضل سلسلة",guessDist:"توزيع المحاولات",achievements:"الإنجازات",leaderboard:"أفضل النتائج",settings:"الإعدادات",theme:"الثيم",hard:"الوضع الصعب",hardDesc:"لازم تستخدم الحروف الصحيحة اللي طلعت لك.",colorblind:"وضع عمى الألوان",cbDesc:"بلاطات زرقاء وبرتقالية برموز وأنماط أوضح.",sound:"الصوت",soundDesc:"أصوات خفيفة عند الكتابة والفوز والخسارة.",vibration:"الاهتزاز",vibDesc:"اهتزاز خفيف على الجوال عند الخطأ والفوز.",challenge:"تحدي صديق",yourWord:"اختر كلمة سرية",generate:"اصنع الكود",sendCode:"أرسل الكود لخويك",copy:"نسخ",or:"أو",enterCode:"عندك كود من خويك؟",play:"العب",hintTitle:"اختر التلميح",hintLetter:"اكشف حرف",hintLetterDesc:"حرف صحيح ينزل في صفك الحالي.",hintFirst:"أول حرف",hintFirstDesc:"يوريك بداية الكلمة.",hintDef:"تعريف الكلمة",hintDefDesc:"معنى الكلمة بدون ما يقولها.",playAgain:"العب مرة ثانية",share:"شارك النتيجة",close:"إغلاق",guesses:"المحاولات",time:"الوقت",
+ar:{daily:"كلمة اليوم",random:"عشوائي",streak:"السلسلة",hint:"تلميح",newGame:"لعبة جديدة",stats:"الإحصائيات",played:"لعبت",winPct:"نسبة الفوز",curStreak:"السلسلة",maxStreak:"أفضل سلسلة",guessDist:"توزيع المحاولات",achievements:"الإنجازات",leaderboard:"أفضل النتائج",settings:"الإعدادات",theme:"الثيم",hard:"الوضع الصعب",hardDesc:"لازم تستخدم الحروف الصحيحة اللي طلعت لك.",colorblind:"وضع عمى الألوان",cbDesc:"بلاطات زرقاء وبرتقالية برموز وأنماط أوضح.",sound:"الصوت",soundDesc:"أصوات خفيفة عند الكتابة والفوز والخسارة.",vibration:"الاهتزاز",vibDesc:"اهتزاز خفيف على الجوال عند الخطأ والفوز.",challenge:"تحدي صديق",yourWord:"اختر كلمة سرية",generate:"اصنع الكود",sendCode:"أرسل الكود لخويك",copy:"نسخ",or:"أو",enterCode:"عندك كود من خويك؟",play:"العب",hintTitle:"اختر التلميح",hintLetter:"اكشف حرف",hintLetterDesc:"حرف صحيح ينزل في صفك الحالي.",hintFirst:"أول حرف",hintFirstDesc:"يوريك بداية الكلمة.",hintDef:"تعريف الكلمة",hintDefDesc:"معنى الكلمة بدون ما يقولها.",playAgain:"العب مرة ثانية",share:"شارك النتيجة",copyResult:"انسخ النتيجة",close:"إغلاق",guesses:"المحاولات",time:"الوقت",
 modeDaily:"كلمة اليوم",modeRandom:"كلمة عشوائية",modeChallenge:"تحدي صديق",letters:"حروف",
 notEnough:"الحروف ناقصة",notInList:"الكلمة مو في القائمة",newStarted:"بدأت لعبة جديدة",dailyStarted:"كلمة اليوم — نفسها لكل اللاعبين",
 copied:"تم النسخ!",shareCopied:"نُسخت النتيجة — الصقها وين ما تبي",codeCopied:"نُسخ كود التحدي",
@@ -1926,7 +1961,8 @@ var D={active:false,inGame:false,connecting:false,ws:null,code:'',name:'',server
   searching:false,matchWs:null,
   status:'idle',prevStatus:'idle',gotState:false,leaving:false,finished:false,resultShown:false,
   pending:false,pendingFinish:null,watchdog:null,revealed:0,youDone:false,oppDone:false,oppWon:false,
-  oppCount:0,miniCount:-1,youName:'',oppName:'',word:null,resultTitle:'',timerSynced:false};
+  oppCount:0,oppFbs:[],miniCount:-1,youName:'',oppName:'',word:null,resultTitle:'',timerSynced:false,
+  resultInfo:null,resultTimer:null};
 
 /* ================= DUEL CHAT (quick phrases) ================= */
 /* The EN | عربي merged button switches only the language these
@@ -2005,11 +2041,12 @@ function clearChat(){
    main column while playing — below the keyboard on narrow screens,
    pinned as a side panel right of the board on wide ones (see the
    min-width:1024px rules). Closing the lobby card sends it back to
-   the main column; when the duel ends the panel closes with it. */
+   the main column. The moment the duel ends the panel closes with
+   it: the result pop-up never contains the chat. */
 function syncChatPlacement(){
   var panel=$('duelChat');
   if(!panel)return;
-  if(typeof D==='undefined'||!D||!D.active){panel.hidden=true;return;}
+  if(typeof D==='undefined'||!D||!D.active||D.finished){panel.hidden=true;return;}
   panel.hidden=false;
   var target;
   if((D.status==='connecting'||D.status==='waiting')&&$('duelModal').classList.contains('open'))
@@ -2206,7 +2243,8 @@ function startDuelSocket(server,code,name){
   closeDuelSocket();clearWatchdog();
   D.active=true;D.connecting=true;D.gotState=false;D.leaving=false;
   D.finished=false;D.resultShown=false;D.pending=false;D.pendingFinish=null;
-  D.revealed=0;D.youDone=false;D.oppDone=false;D.oppWon=false;D.oppCount=0;D.miniCount=-1;
+  D.resultInfo=null;if(D.resultTimer){clearTimeout(D.resultTimer);D.resultTimer=null;}
+  D.revealed=0;D.youDone=false;D.oppDone=false;D.oppWon=false;D.oppCount=0;D.oppFbs=[];D.miniCount=-1;
   D.status='connecting';D.prevStatus='idle';D.word=null;D.resultTitle='';
   D.code=code;D.youName=name;D.oppName='';D.timerSynced=false;
   clearChat();
@@ -2227,13 +2265,18 @@ function startDuelSocket(server,code,name){
   ws.onclose=function(){if(D.ws===ws)duelOnClose();};
   ws.onerror=function(){};
 }
-/* Leaving or finishing a duel always lands straight back on the
-   solo start screen: panel and chat close, a fresh solo game starts,
-   and only a short result message (when given) is shown. */
+/* Leaving a duel lands straight back on the solo start screen:
+   panel and chat close and a fresh solo game starts. A finished
+   duel first shows its result pop-up; dismissing that pop-up (Play
+   Again, Close, tapping outside or Escape) comes through here too,
+   silently, since the pop-up already told the result. */
 function exitDuel(resultText,won){
   var wasInGame=D.inGame||S.mode==='duel';
+  var wasFinished=D.finished;
   stopSearchSocket();
   D.leaving=true;closeDuelSocket();clearWatchdog();
+  if(D.resultTimer){clearTimeout(D.resultTimer);D.resultTimer=null;}
+  D.resultInfo=null;
   D.active=false;D.inGame=false;D.connecting=false;D.status='idle';D.prevStatus='idle';
   D.pending=false;D.pendingFinish=null;D.finished=false;
   document.body.classList.remove('duel-mode');
@@ -2248,7 +2291,7 @@ function exitDuel(resultText,won){
       msgEl.className='message'+(won?' win':'');
       msgEl.textContent=resultText;
       toast(resultText,null,3400);
-    }else{
+    }else if(!wasFinished){
       toast(t('leftDuel'),null,1600);
     }
   }
@@ -2316,8 +2359,11 @@ function duelOnState(st){
   D.status=st.status||D.status;
   if(st.word)D.word=st.word;
   var you=st.you||{},opp=st.opponent||null;
-  D.youName=you.name||D.name;
-  D.oppName=opp?(opp.name||''):'';
+  D.youName=you.name||D.youName||D.name;
+  /* keep the opponent's real name even if the final state drops
+     them (opponent left) — the result pop-up and its copy text
+     still read "med vs mad" */
+  D.oppName=(opp&&opp.name)?opp.name:D.oppName;
   D.youDone=!!you.done;
   syncDuelBoards(you,opp);
   if(D.status==='waiting'){
@@ -2379,10 +2425,13 @@ function syncDuelBoards(you,opp){
   }else{
     repaintKeyboardFromBoards(guesses,fbs);
   }
-  var ofbs=sanitizeFbs(opp&&Array.isArray(opp.feedbacks)?opp.feedbacks.slice(0,MAX_GUESSES):[]);
-  D.oppCount=opp?(typeof opp.guessCount==='number'?opp.guessCount:ofbs.length):0;
-  D.oppDone=opp?!!opp.done:false;
-  D.oppWon=opp?!!opp.won:false;
+  /* if the final state drops the opponent (they left), keep their
+     last progress instead of blanking the mini board and count */
+  var ofbs=opp?sanitizeFbs(Array.isArray(opp.feedbacks)?opp.feedbacks.slice(0,MAX_GUESSES):[]):D.oppFbs;
+  if(opp)D.oppFbs=ofbs;
+  D.oppCount=opp?(typeof opp.guessCount==='number'?opp.guessCount:ofbs.length):D.oppCount;
+  D.oppDone=opp?!!opp.done:D.oppDone;
+  D.oppWon=opp?!!opp.won:D.oppWon;
   $('duelOppCount').textContent=D.oppCount+'/6';
   renderMiniBoard(ofbs);
 }
@@ -2481,9 +2530,10 @@ function duelFinish(st,you,opp){
   else outcome='left';
   S.status=(outcome==='win'||outcome==='left')?'won':'lost';
   var info={code:D.code,outcome:outcome,youWon:!!you.won,word:st.word||D.word,
-    oppName:D.oppName,
+    youName:D.youName||D.name,oppName:D.oppName,level:S.level,
     youGuesses:Array.isArray(you.guesses)?you.guesses.length:0,
-    oppGuesses:opp?(typeof opp.guessCount==='number'?opp.guessCount:(Array.isArray(opp.feedbacks)?opp.feedbacks.length:0)):0,
+    oppGuesses:opp?(typeof opp.guessCount==='number'?opp.guessCount:(Array.isArray(opp.feedbacks)?opp.feedbacks.length:0)):D.oppCount,
+    feedbacks:sanitizeFbs(Array.isArray(you.feedbacks)?you.feedbacks.slice(0,MAX_GUESSES):S.feedbacks.slice(0,MAX_GUESSES)),
     time:S.elapsed};
   D.resultTitle=outcome==='win'?t('duelWin'):outcome==='lose'?t('duelLose'):outcome==='draw'?t('duelDraw'):t('oppLeftWin');
   msgEl.className='message'+((outcome==='win'||outcome==='left')?' win':'');
@@ -2491,21 +2541,86 @@ function duelFinish(st,you,opp){
   if(outcome==='win'||outcome==='left'){snd('win');buzz([40,60,40,60,120]);}
   else if(outcome==='lose'){snd('lose');buzz(160);}
   else{snd('hint');buzz(60);}
-  /* let the ghost flip finish before going straight back home */
+  /* let the ghost flip finish before the result pop-up opens */
   if(S.revealing)D.pendingFinish=info;
   else duelFinishUI(info);
+}
+/* The copyable duel result, e.g.
+   Wordle Neumorphic · مبارزة 1v1 · med vs mad · 5 حروف · 4/6 · ⏱ 0:07
+   followed by the emoji grid of your own guesses. Names, letter
+   count, attempts and time all come from the actual duel. */
+function duelShareText(info){
+  var head='Wordle Neumorphic · '+t('modeDuel')
+    +' · '+(info.youName||t('player'))+' vs '+(info.oppName||t('player'))
+    +' · '+info.level+' '+t('letters')
+    +' · '+info.youGuesses+'/6 · ⏱ '+fmtTime(info.time);
+  var sq=S.settings.cb?{correct:'🟦',misplaced:'🟧',absent:'⬜'}:{correct:'🟩',misplaced:'🟨',absent:'⬜'};
+  var lines=(info.feedbacks||[]).filter(function(fb){return fb&&fb.length;}).map(function(fb){
+    return fb.map(function(f){return sq[f]||sq.absent;}).join('');
+  });
+  return lines.length?head+'\n'+lines.join('\n'):head;
+}
+function showDuelResult(info){
+  if(!D.active||D.resultInfo!==info)return;
+  closeModals(); /* the pop-up replaces the lobby or any open card */
+  syncChatPlacement(); /* finished: the chat stays closed, never in here */
+  $('drEmoji').textContent=info.outcome==='win'?(info.youGuesses<=2?'👑':'🏆')
+    :info.outcome==='left'?'🏆':info.outcome==='draw'?'🤝':'💪';
+  $('drTitle').textContent=D.resultTitle;
+  $('drVs').textContent=(info.youName||t('player'))+' vs '+(info.oppName||t('player'));
+  if(info.word){
+    $('drMeaning').style.display='';
+    $('drWord').textContent=info.word;
+    var def=lookupDef(info.word);
+    $('drDef').textContent=def||'';
+    $('drDef').style.display=def?'':'none';
+  }else{
+    $('drMeaning').style.display='none';
+  }
+  $('drGuesses').textContent=info.youGuesses+'/6';
+  $('drTime').textContent=fmtTime(info.time);
+  $('drOppGuesses').textContent=info.oppGuesses+'/6';
+  $('drOppLabel').textContent=info.oppName||t('oppGuesses');
+  openModal('duelResultModal');
+}
+/* Dismissing the result pop-up is what returns to the start screen */
+function dismissDuelResult(){
+  if(!D.active||!D.resultInfo)return;
+  exitDuel();
 }
 function duelFinishUI(info){
   if(D.resultShown)return;
   D.resultShown=true;
+  D.resultInfo=info;
   var won=info.outcome==='win'||info.outcome==='left';
-  /* No result screen to sit on: win, lose, draw or opponent leaving
-     all close the duel and chat and return straight to the solo
-     start screen with only the short result message. Confetti fires
-     after that reset (newGame clears it), exactly once, on a win. */
-  exitDuel(D.resultTitle,won);
+  syncChatPlacement(); /* the chat closes with the duel, at once */
+  if(info.youWon&&info.youGuesses>0){
+    rowTiles(info.youGuesses-1).forEach(function(tl,i){
+      setTimeout(function(){tl.classList.add('bounce');},i*90);
+    });
+  }
+  /* confetti on a win, exactly once (celebrate's own guard) */
   if(won)celebrate(info.youGuesses||3);
+  /* a short beat on the finished board, then the result pop-up —
+     the same pop-up as solo, with no chat inside it */
+  D.resultTimer=setTimeout(function(){
+    D.resultTimer=null;
+    showDuelResult(info);
+  },info.youWon?800:450);
 }
+$('btnDuelPlayAgain').addEventListener('click',dismissDuelResult);
+$('btnDuelResultClose').addEventListener('click',dismissDuelResult);
+$('btnDuelCopyResult').addEventListener('click',function(){
+  if(D.resultInfo)copyText(duelShareText(D.resultInfo),t('shareCopied'));
+});
+$('duelResultModal').addEventListener('click',function(e){
+  if(e.target===$('duelResultModal'))dismissDuelResult();
+});
+document.addEventListener('keydown',function(e){
+  /* capture, so Escape on the pop-up returns home instead of only
+     closing the card over the finished duel */
+  if(e.key==='Escape'&&$('duelResultModal').classList.contains('open'))dismissDuelResult();
+},true);
 
 $('btnDuel').addEventListener('click',openDuelLobby);
 $('duelSearch').addEventListener('click',duelSearch);
