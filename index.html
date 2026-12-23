@@ -313,6 +313,7 @@ body.cb .tile.correct{background-image:radial-gradient(rgba(255,255,255,.28) 1.6
   box-shadow:inset 5px 5px 10px var(--sd),inset -5px -5px 10px var(--sl);
 }
 .field input::placeholder{color:var(--faint);font-weight:400;letter-spacing:0}
+.field input.name-error{outline:2px solid #d64545;outline-offset:2px;animation:shake .5s ease}
 .field .row{display:flex;gap:9px}
 .field .row input{flex:1;min-width:0}
 .divider{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:11px;font-weight:700;
@@ -610,8 +611,8 @@ body.duel-mode .board{--tile:max(34px,min(var(--duel-tile-max),
    The panel leaves the column and pins into the empty space right of
    the board and keyboard; the column shifts left by the panel width
    plus a 24px gap so the pair stays centered as one unit. Only the
-   panel in <main> is pinned — while waiting or on the result card it
-   lives inside that card and keeps the card layout. */
+   panel in <main> is pinned — while waiting it lives inside the
+   lobby card and keeps the card layout. */
 @media (min-width:1024px){
   header.top,main{transition:margin-right .35s ease}
   body.duel-mode header.top,body.duel-mode main{margin-right:calc(var(--chat-w) + 24px)}
@@ -737,7 +738,7 @@ body.duel-mode .board{--tile:max(34px,min(var(--duel-tile-max),
   .pulse-dot,.mini.new{animation:none}
   .duel-chat-phrase{transition:none}
   header.top,main{transition:none}
-  .tile.correct,.tile.misplaced,.tile.absent,.tile.bounce,.tile.pop,.tile.shake{animation-duration:.01s}
+  .tile.correct,.tile.misplaced,.tile.absent,.tile.bounce,.tile.pop,.tile.shake,.field input.name-error{animation-duration:.01s}
   .card{animation:none}
 }
 </style>
@@ -806,7 +807,6 @@ body.duel-mode .board{--tile:max(34px,min(var(--duel-tile-max),
       <div class="duel-meta"><span id="duelStatusText"></span><span class="duel-code" id="duelCodeText" dir="ltr"></span></div>
       <div class="duel-btns">
         <button class="btn small" id="btnDuelCopy"><span data-i18n="copy">Copy</span></button>
-        <button class="btn small primary" id="btnDuelAgain" style="display:none"><span data-i18n="newDuel">New duel</span></button>
         <button class="btn small" id="btnDuelExit"><span data-i18n="exitDuel">Leave duel</span></button>
       </div>
     </div>
@@ -837,9 +837,9 @@ body.duel-mode .board{--tile:max(34px,min(var(--duel-tile-max),
   <div class="keyboard" id="keyboard"></div>
 
   <!-- Duel quick-phrase chat. This single panel is moved into the
-       waiting card while waiting and into the result card at the end;
-       during play it sits here — below the keyboard on narrow
-       screens, pinned right of the board on wide ones. -->
+       waiting card while waiting; during play it sits here — below
+       the keyboard on narrow screens, pinned right of the board on
+       wide ones. It closes together with the duel when it ends. -->
   <section class="duel-chat" id="duelChat" hidden aria-label="Duel chat">
     <div class="duel-chat-head">
       <span class="duel-chat-title">
@@ -949,8 +949,9 @@ body.duel-mode .board{--tile:max(34px,min(var(--duel-tile-max),
     <div class="card-head"><h2 data-i18n="duelTitle">1v1 Duel</h2><button class="close-x" id="duelCloseX" data-close aria-label="Close">✕</button></div>
     <div id="duelFormView">
       <div class="field">
-        <label data-i18n="yourName">Your name</label>
-        <input id="duelName" maxlength="16" autocomplete="off" spellcheck="false">
+        <label for="duelName" data-i18n="yourName">Your name (required)</label>
+        <input id="duelName" maxlength="16" autocomplete="nickname" spellcheck="false" required aria-required="true">
+        <p class="note" data-i18n="nameNote" style="margin-top:8px">Both players pick a name before the duel — no name, no duel.</p>
       </div>
       <p class="note" id="duelSettingsNote" style="margin-bottom:14px"></p>
       <section class="lobby-sec">
@@ -1028,7 +1029,6 @@ body.duel-mode .board{--tile:max(34px,min(var(--duel-tile-max),
       <div><b id="rTime" dir="ltr">0:00</b><span data-i18n="time">Time</span></div>
       <div><b id="rStreak">0</b><span id="rThirdLabel" data-i18n="streak">Streak</span></div>
     </div>
-    <div id="duelChatResultSlot"></div>
     <button class="btn primary big" id="btnPlayAgain">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
       <span id="btnPlayAgainLabel" data-i18n="playAgain">Play Again</span>
@@ -1037,7 +1037,6 @@ body.duel-mode .board{--tile:max(34px,min(var(--duel-tile-max),
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.3 10.8 15.7 7.2M8.3 13.2l7.4 3.6"/></svg>
       <span data-i18n="share">Share result</span>
     </button>
-    <button class="btn" id="btnDuelExitResult" style="display:none;width:100%;justify-content:center;margin-top:10px"><span data-i18n="exitDuel">Leave duel</span></button>
     <div style="height:10px"></div>
     <button class="btn" data-close style="width:100%;justify-content:center"><span data-i18n="close">Close</span></button>
   </div>
@@ -1112,7 +1111,9 @@ achUnlocked:"Achievement unlocked: ",
 winSub:function(g,t){return "Solved in "+g+" guess"+(g===1?"":"es")+" \u00b7 "+t;},
 lossSub:"The word escaped this time. Run it back!",
 meaningUnknown:"A word chosen by your friend — no dictionary entry here.",
-duel:"Duel 1v1",duelTitle:"1v1 Duel",yourName:"Your name",namePh:"e.g. Med",
+duel:"Duel 1v1",duelTitle:"1v1 Duel",yourName:"Your name (required)",namePh:"e.g. Med",
+nameNote:"Both players pick a name before the duel — no name, no duel.",
+nameRequired:"Pick your name first — both players need a name to duel.",
 duelSettings:function(lang,len){return "The room uses your current settings: "+lang+" · "+len+" letters. First to solve the word wins.";},
 createRoom:"Create room",joinRoom:"Join with a code",joinBtn:"Join",shareCode:"Send this code to your friend to join",
 searchGame:"Search game",searchDesc:"Play a random opponent — no code needed.",
@@ -1127,9 +1128,8 @@ badGuess:"Not a valid word",roomFull:"That room is full",duelError:"Something we
 oppGuesses:"Opponent",youLabel:"You",youDoneWait:"Out of guesses — waiting for your opponent…",
 oppDone:"Opponent is out of guesses",firstToSolve:"First to solve wins",
 duelWin:"You won the duel!",duelLose:"You lost the duel",duelDraw:"It's a draw!",oppLeftWin:"Opponent left — you win!",
-duelSub:function(opp,y,o){return "You "+y+"/6 · "+opp+" "+o+"/6";},
-newDuel:"New duel",exitDuel:"Leave duel",leftDuel:"Left the duel",leaveFirst:"Leave the duel first",
-duelCodeCopied:"Room code copied",duelDefUnknown:"The duel word — no definition here.",duelOver:"Duel over",
+exitDuel:"Leave duel",leftDuel:"Left the duel",leaveFirst:"Leave the duel first",
+duelCodeCopied:"Room code copied",duelOver:"Duel over",
 themeNames:{light:"Light",dark:"Dark",mint:"Mint",rose:"Rose",sky:"Sky",sand:"Sand"}},
 ar:{daily:"كلمة اليوم",random:"عشوائي",streak:"السلسلة",hint:"تلميح",newGame:"لعبة جديدة",stats:"الإحصائيات",played:"لعبت",winPct:"نسبة الفوز",curStreak:"السلسلة",maxStreak:"أفضل سلسلة",guessDist:"توزيع المحاولات",achievements:"الإنجازات",leaderboard:"أفضل النتائج",settings:"الإعدادات",theme:"الثيم",hard:"الوضع الصعب",hardDesc:"لازم تستخدم الحروف الصحيحة اللي طلعت لك.",colorblind:"وضع عمى الألوان",cbDesc:"بلاطات زرقاء وبرتقالية برموز وأنماط أوضح.",sound:"الصوت",soundDesc:"أصوات خفيفة عند الكتابة والفوز والخسارة.",vibration:"الاهتزاز",vibDesc:"اهتزاز خفيف على الجوال عند الخطأ والفوز.",challenge:"تحدي صديق",yourWord:"اختر كلمة سرية",generate:"اصنع الكود",sendCode:"أرسل الكود لخويك",copy:"نسخ",or:"أو",enterCode:"عندك كود من خويك؟",play:"العب",hintTitle:"اختر التلميح",hintLetter:"اكشف حرف",hintLetterDesc:"حرف صحيح ينزل في صفك الحالي.",hintFirst:"أول حرف",hintFirstDesc:"يوريك بداية الكلمة.",hintDef:"تعريف الكلمة",hintDefDesc:"معنى الكلمة بدون ما يقولها.",playAgain:"العب مرة ثانية",share:"شارك النتيجة",close:"إغلاق",guesses:"المحاولات",time:"الوقت",
 modeDaily:"كلمة اليوم",modeRandom:"كلمة عشوائية",modeChallenge:"تحدي صديق",letters:"حروف",
@@ -1148,7 +1148,9 @@ achUnlocked:"إنجاز جديد: ",
 winSub:function(g,t){return "حليتها في "+g+" محاولات · "+t;},
 lossSub:"الكلمة فلتت ذي المرة. العب مرة ثانية!",
 meaningUnknown:"كلمة اختارها خويك — ما لها تعريف هنا.",
-duel:"مبارزة 1v1",duelTitle:"مبارزة 1 ضد 1",yourName:"اسمك",namePh:"مثال: محمد أمين",
+duel:"مبارزة 1v1",duelTitle:"مبارزة 1 ضد 1",yourName:"اسمك (لازم)",namePh:"مثال: محمد أمين",
+nameNote:"اللاعبان كلاهما يختاران اسمًا قبل المبارزة — بدون اسم ما فيه مبارزة.",
+nameRequired:"اختر اسمك أول — لازم الاثنين يختارون اسم قبل المبارزة.",
 duelSettings:function(lang,len){return "الغرفة تستخدم إعداداتك الحالية: "+lang+" · "+len+" حروف. أول من يحل الكلمة يفوز.";},
 createRoom:"إنشاء غرفة",joinRoom:"انضم برمز",joinBtn:"انضم",shareCode:"أرسل الرمز لخويك عشان يدخل الغرفة",
 searchGame:"ابحث عن مباراة",searchDesc:"العب ضد خصم عشوائي — بدون أكواد.",
@@ -1162,10 +1164,9 @@ connLost:"انقطع الاتصال بسيرفر المبارزة.",noResponse:"
 badGuess:"كلمة غير صالحة",roomFull:"الغرفة مليانة",duelError:"صار خطأ في المبارزة",
 oppGuesses:"الخصم",youLabel:"أنت",youDoneWait:"خلصت محاولاتك — بانتظار خصمك…",
 oppDone:"الخصم خلّص محاولاته",firstToSolve:"أول من يحلها يفوز",
-duelWin:"فزت بالمبارزة!",duelLose:"خسرت المبارزة",duelDraw:"تعادل!",oppLeftWin:"طلع الخصم — فزت بالمبارزة!",
-duelSub:function(opp,y,o){return "أنت "+y+"/6 · "+opp+" "+o+"/6";},
-newDuel:"مبارزة جديدة",exitDuel:"خروج من المبارزة",leftDuel:"طلعت من المبارزة",leaveFirst:"اطلع من المبارزة أول",
-duelCodeCopied:"نُسخ رمز الغرفة",duelDefUnknown:"كلمة المبارزة — ما لها تعريف هنا.",duelOver:"انتهت المبارزة",
+duelWin:"فزت بالمبارزة!",duelLose:"خسرت المبارزة",duelDraw:"تعادل!",oppLeftWin:"غادر الخصم — فزت!",
+exitDuel:"خروج من المبارزة",leftDuel:"طلعت من المبارزة",leaveFirst:"اطلع من المبارزة أول",
+duelCodeCopied:"نُسخ رمز الغرفة",duelOver:"انتهت المبارزة",
 themeNames:{light:"فاتح",dark:"غامق",mint:"نعناعي",rose:"وردي",sky:"سماوي",sand:"رملي"}}
 };
 
@@ -1294,7 +1295,7 @@ function runConfetti(){
 }
 function celebrate(guesses){
   /* one burst per win, exactly once: the flag is reset in newGame(),
-     so no second call (result modal, timers) can re-fire it */
+     so no second call (timers) can re-fire it */
   if(S.confettiFired)return;
   S.confettiFired=true;
   sizeCanvas();
@@ -1648,7 +1649,6 @@ function endGame(won){
 }
 function showResult(won,guesses){
   $('btnShare').style.display='';
-  $('btnDuelExitResult').style.display='none';
   $('btnPlayAgainLabel').textContent=t('playAgain');
   $('rThirdLabel').textContent=t('streak');
   $('rMeaning').style.display='';
@@ -1805,7 +1805,6 @@ $('btnNew').addEventListener('click',function(){
     toast(S.mode==='daily'?t('dailyStarted'):t('newStarted'),null,1400);
 });
 $('btnPlayAgain').addEventListener('click',function(){
-  if(D.active&&D.status==='finished'){newDuelRoom();return;}
   closeModals();
   if(newGame(S.mode==='challenge'?'random':S.mode))
     toast(S.mode==='daily'?t('dailyStarted'):t('newStarted'),null,1400);
@@ -2002,20 +2001,18 @@ function clearChat(){
   $('duelChat').classList.remove('cooling');
   renderChatLog();
 }
-/* One chat panel, three homes: the waiting card while waiting, the
+/* One chat panel, two homes: the waiting card while waiting and the
    main column while playing — below the keyboard on narrow screens,
    pinned as a side panel right of the board on wide ones (see the
-   min-width:1024px rules) — and the result card once the duel is
-   finished. Closing a card sends it back to the main column. */
+   min-width:1024px rules). Closing the lobby card sends it back to
+   the main column; when the duel ends the panel closes with it. */
 function syncChatPlacement(){
   var panel=$('duelChat');
   if(!panel)return;
   if(typeof D==='undefined'||!D||!D.active){panel.hidden=true;return;}
   panel.hidden=false;
   var target;
-  if(D.status==='finished'&&$('resultModal').classList.contains('open'))
-    target=$('duelChatResultSlot');
-  else if((D.status==='connecting'||D.status==='waiting')&&$('duelModal').classList.contains('open'))
+  if((D.status==='connecting'||D.status==='waiting')&&$('duelModal').classList.contains('open'))
     target=$('duelChatWaitSlot');
   else
     target=document.querySelector('main');
@@ -2114,18 +2111,34 @@ function duelLobbyView(v){
 function openDuelLobby(){
   if(S.revealing)return;
   $('duelName').value=D.name;
+  $('duelName').classList.remove('name-error');
   $('duelName').placeholder=t('namePh');
   $('duelJoinCode').value='';
   $('duelSettingsNote').textContent=t('duelSettings')(S.lang==='ar'?'عربي':'EN',S.level);
   duelLobbyView(D.searching?'search':'form');
   openModal('duelModal');
 }
+/* Both players must pick a name before any duel — creating a room,
+   joining with a code and random search all pass through here first.
+   An empty name blocks entry, warns, and focuses the name field. */
+function requireDuelName(){
+  var input=$('duelName');
+  var name=(input.value||'').trim().slice(0,16);
+  if(name){input.classList.remove('name-error');D.name=name;return name;}
+  duelLobbyView('form');
+  openModal('duelModal');
+  input.classList.remove('name-error');void input.offsetWidth;
+  input.classList.add('name-error');
+  toast(t('nameRequired'),null,3400);snd('error');buzz(70);
+  input.focus();
+  return '';
+}
 function duelConnect(code){
   if(S.revealing)return;
-  var name=($('duelName').value||'').trim().slice(0,16)||t('player');
+  var name=requireDuelName();if(!name)return;
   var server=normalizeServer(DUEL_SERVER);
   if(!server){toast(t('connFailed'),null,3400);snd('error');buzz(60);return;}
-  D.name=name;D.server=DUEL_SERVER;
+  D.server=DUEL_SERVER;
   startDuelSocket(server,code,name);
 }
 /* Random matchmaking, no codes: /match queues the player by language
@@ -2134,10 +2147,10 @@ function duelConnect(code){
    search socket — the client then joins that duel room as usual. */
 function duelSearch(){
   if(S.revealing||D.searching||D.active)return;
-  var name=($('duelName').value||'').trim().slice(0,16)||t('player');
+  var name=requireDuelName();if(!name)return;
   var server=normalizeServer(DUEL_SERVER);
   if(!server){toast(t('connFailed'),null,3400);snd('error');buzz(60);return;}
-  D.name=name;D.server=DUEL_SERVER;D.searching=true;
+  D.server=DUEL_SERVER;D.searching=true;
   duelLobbyView('search');
   $('duelSearchText').textContent=t('searching');
   $('duelSearchNote').textContent=t('duelSettings')(S.lang==='ar'?'عربي':'EN',S.level);
@@ -2164,7 +2177,7 @@ function onMatchMessage(ev){
     syncSegs();
     stopSearchSocket();
     toast(t('matched'),null,2300);snd('hint');buzz(40);
-    startDuelSocket(normalizeServer(DUEL_SERVER),code,D.name||t('player'));
+    startDuelSocket(normalizeServer(DUEL_SERVER),code,D.name);
   }else if(msg.type==='error'){
     searchFailed();
   }
@@ -2186,6 +2199,9 @@ function searchFailed(){
   toast(t('connFailed'),null,3400);snd('error');buzz(80);
 }
 function startDuelSocket(server,code,name){
+  name=(name||'').trim().slice(0,16);
+  if(!name){openDuelLobby();requireDuelName();return;} /* no name, no duel */
+  D.name=name; /* kept for the whole session */
   stopSearchSocket();
   closeDuelSocket();clearWatchdog();
   D.active=true;D.connecting=true;D.gotState=false;D.leaving=false;
@@ -2198,7 +2214,7 @@ function startDuelSocket(server,code,name){
   duelLobbyView('wait');
   $('duelWaitCode').textContent=code;
   $('duelWaitText').textContent=t('connecting');
-  $('resultModal').classList.remove('open'); /* a rematch leaves the old result card */
+  $('resultModal').classList.remove('open'); /* a duel never opens over a solo result card */
   openModal('duelModal');
   renderDuelPanel();
   syncChatPlacement();
@@ -2211,12 +2227,10 @@ function startDuelSocket(server,code,name){
   ws.onclose=function(){if(D.ws===ws)duelOnClose();};
   ws.onerror=function(){};
 }
-function newDuelRoom(){
-  var server=normalizeServer(D.server);
-  if(!server){exitDuel();openDuelLobby();return;}
-  startDuelSocket(server,duelCodeGen(),D.name||t('player'));
-}
-function exitDuel(){
+/* Leaving or finishing a duel always lands straight back on the
+   solo start screen: panel and chat close, a fresh solo game starts,
+   and only a short result message (when given) is shown. */
+function exitDuel(resultText,won){
   var wasInGame=D.inGame||S.mode==='duel';
   stopSearchSocket();
   D.leaving=true;closeDuelSocket();clearWatchdog();
@@ -2230,7 +2244,13 @@ function exitDuel(){
   if(wasInGame){
     S.revealing=false;
     newGame('random',null,true);
-    toast(t('leftDuel'),null,1600);
+    if(resultText){
+      msgEl.className='message'+(won?' win':'');
+      msgEl.textContent=resultText;
+      toast(resultText,null,3400);
+    }else{
+      toast(t('leftDuel'),null,1600);
+    }
   }
 }
 function duelOnClose(){
@@ -2245,22 +2265,19 @@ function duelOnClose(){
     return;
   }
   if(D.finished)return; /* server closing after the finish is normal */
-  D.status='dead';duelUnlockPending();
-  closeModals();
-  renderDuelPanel();
-  toast(D.gotState?t('connLost'):t('connFailed'),null,3800);snd('error');buzz(80);
+  duelUnlockPending();snd('error');buzz(80);
+  exitDuel(t('connLost')); /* a lost connection ends the duel: home at once */
 }
 function duelFailEarly(key){
+  var wasInGame=D.inGame||S.mode==='duel';
   D.leaving=true;closeDuelSocket();clearWatchdog();
   D.connecting=false;
-  if(!D.inGame){
-    D.active=false;D.status='idle';
-    duelLobbyView('form');openModal('duelModal');
-    syncChatPlacement();
-  }else{
-    D.status='dead';closeModals();renderDuelPanel();
-  }
-  toast(t(key),null,3400);snd('error');buzz(80);
+  snd('error');buzz(80);
+  if(wasInGame){exitDuel(t(key));return;}
+  D.active=false;D.status='idle';
+  duelLobbyView('form');openModal('duelModal');
+  syncChatPlacement();
+  toast(t(key),null,3400);
 }
 function duelOnMessage(ev){
   var msg;
@@ -2408,10 +2425,8 @@ function renderDuelPanel(){
   else if(D.status==='waiting')status=t('waitingOpp');
   else if(D.status==='playing')status=D.youDone?t('youDoneWait'):(D.oppDone?t('oppDone'):t('firstToSolve'));
   else if(D.status==='finished')status=D.resultTitle||t('duelOver');
-  else if(D.status==='dead')status=t('connLost');
   $('duelStatusText').textContent=status;
   $('btnDuelCopy').style.display=D.status==='waiting'?'':'none';
-  $('btnDuelAgain').style.display=(D.status==='finished'||D.status==='dead')?'':'none';
   if(D.status==='connecting'||D.status==='waiting'){
     $('duelWaitCode').textContent=D.code;
     $('duelWaitText').textContent=status;
@@ -2476,47 +2491,20 @@ function duelFinish(st,you,opp){
   if(outcome==='win'||outcome==='left'){snd('win');buzz([40,60,40,60,120]);}
   else if(outcome==='lose'){snd('lose');buzz(160);}
   else{snd('hint');buzz(60);}
-  /* let the ghost flip finish before confetti and the result card */
+  /* let the ghost flip finish before going straight back home */
   if(S.revealing)D.pendingFinish=info;
   else duelFinishUI(info);
 }
 function duelFinishUI(info){
   if(D.resultShown)return;
   D.resultShown=true;
-  if(info.youWon){
-    rowTiles(Math.max(0,info.youGuesses-1)).forEach(function(tl,i){
-      tl.classList.remove('noanim');
-      setTimeout(function(){tl.classList.add('bounce');},i*90);
-    });
-  }
-  /* one confetti burst, on a win only; celebrate() itself is
-     guarded so it can never fire twice for the same duel */
-  if(info.outcome==='win'||info.outcome==='left')celebrate(info.youGuesses||3);
-  setTimeout(function(){
-    if(D.active&&D.finished&&D.code===info.code)showDuelResult(info);
-  },850);
-}
-function showDuelResult(info){
-  $('rEmoji').textContent=info.outcome==='win'?'👑':info.outcome==='left'?'🏆':info.outcome==='draw'?'🤝':'💪';
-  $('rTitle').textContent=D.resultTitle;
-  $('rSub').textContent=t('duelSub')(info.oppName||t('oppGuesses'),info.youGuesses,info.oppGuesses);
-  if(info.word){
-    $('rMeaning').style.display='';
-    $('rWord').textContent=info.word;
-    $('rDef').textContent=lookupDef(info.word)||t('duelDefUnknown');
-  }else{
-    $('rMeaning').style.display='none';
-  }
-  $('rGuesses').textContent=info.youGuesses+'/6';
-  $('rTime').textContent=fmtTime(info.time);
-  $('rStreak').textContent=info.oppGuesses+'/6';
-  $('rThirdLabel').textContent=t('oppGuesses');
-  $('btnShare').style.display='none';
-  $('btnDuelExitResult').style.display='';
-  $('btnPlayAgainLabel').textContent=t('newDuel');
-  closeModals();
-  openModal('resultModal');
-  syncChatPlacement(); /* GG / Rematch phrases live on the result card */
+  var won=info.outcome==='win'||info.outcome==='left';
+  /* No result screen to sit on: win, lose, draw or opponent leaving
+     all close the duel and chat and return straight to the solo
+     start screen with only the short result message. Confetti fires
+     after that reset (newGame clears it), exactly once, on a win. */
+  exitDuel(D.resultTitle,won);
+  if(won)celebrate(info.youGuesses||3);
 }
 
 $('btnDuel').addEventListener('click',openDuelLobby);
@@ -2524,6 +2512,7 @@ $('duelSearch').addEventListener('click',duelSearch);
 $('duelSearchCancel').addEventListener('click',cancelSearch);
 $('duelCreate').addEventListener('click',function(){duelConnect(duelCodeGen());});
 function duelJoinFromInput(){
+  if(!requireDuelName())return;
   var code=($('duelJoinCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(code.length!==6){toast(t('badCode'),null,2800);snd('error');buzz(60);return;}
   duelConnect(code);
@@ -2532,17 +2521,17 @@ $('duelJoin').addEventListener('click',duelJoinFromInput);
 $('duelJoinCode').addEventListener('keydown',function(e){
   if(e.key==='Enter'){e.preventDefault();duelJoinFromInput();}
 });
-['duelName'].forEach(function(id){
-  $(id).addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();duelConnect(duelCodeGen());}
-  });
+$('duelName').addEventListener('input',function(){
+  D.name=this.value.trim().slice(0,16); /* kept for the whole session */
+  if(D.name)this.classList.remove('name-error');
+});
+$('duelName').addEventListener('keydown',function(e){
+  if(e.key==='Enter'){e.preventDefault();duelConnect(duelCodeGen());}
 });
 $('duelCopyCode').addEventListener('click',function(){copyText(D.code,t('duelCodeCopied'));});
 $('btnDuelCopy').addEventListener('click',function(){copyText(D.code,t('duelCodeCopied'));});
-$('duelCancel').addEventListener('click',exitDuel);
-$('btnDuelExit').addEventListener('click',exitDuel);
-$('btnDuelAgain').addEventListener('click',newDuelRoom);
-$('btnDuelExitResult').addEventListener('click',exitDuel);
+$('duelCancel').addEventListener('click',function(){exitDuel();});
+$('btnDuelExit').addEventListener('click',function(){exitDuel();});
 /* closing the lobby while connecting cancels the attempt; once in
    the room, closing it just hides the waiting card (panel remains) */
 function duelAbortConnecting(){
