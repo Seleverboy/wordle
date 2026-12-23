@@ -375,6 +375,49 @@ body.duel-mode .board{--tile:min(52px,calc((100vw - 92px)/var(--len)))}
 @keyframes pulseDot{0%,100%{transform:scale(.7);opacity:.45}50%{transform:scale(1.15);opacity:1}}
 .duel-wait-btns{display:flex;gap:10px}
 .duel-wait-btns .btn{flex:1;justify-content:center}
+/* duel lobby: random search (no codes) and friend codes, two sections */
+.lobby-sec{border-radius:20px;background:var(--bg);padding:15px;margin-bottom:14px;
+  box-shadow:inset 5px 5px 10px var(--sd),inset -5px -5px 10px var(--sl)}
+.lobby-sec:last-child{margin-bottom:0}
+.lobby-sec h3{font-size:15px;font-weight:800;margin-bottom:3px}
+.lobby-sec .note{margin-bottom:12px}
+.lobby-sec .btn.big{width:100%;justify-content:center}
+.lobby-sec .field{margin-bottom:0}
+.lobby-sec .divider{margin:15px 0}
+.search-status{display:flex;align-items:center;justify-content:center;gap:10px;
+  font-size:16px;font-weight:700;text-align:center;padding:14px 6px 6px}
+.search-note{text-align:center;margin-bottom:18px}
+#duelSearchCancel{width:100%;justify-content:center}
+/* duel quick-phrase chat: one panel that moves between the waiting
+   card, the main column (below the keyboard, so the board keeps its
+   space) and the result card */
+.duel-chat{width:100%;max-width:540px;padding:14px;border-radius:22px;background:var(--bg);
+  display:flex;flex-direction:column;gap:11px;text-align:start;
+  box-shadow:6px 6px 12px var(--sd),-6px -6px 12px var(--sl)}
+.duel-chat[hidden]{display:none}
+.card .duel-chat{margin:14px 0;box-shadow:inset 5px 5px 10px var(--sd),inset -5px -5px 10px var(--sl)}
+.duel-chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.duel-chat-title{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:800;letter-spacing:.4px}
+.duel-chat-title svg{width:17px;height:17px;color:var(--muted)}
+.duel-chat-seg button{padding:6px 16px}
+.duel-chat-log{border-radius:16px;background:var(--bg);padding:10px;
+  box-shadow:inset 4px 4px 9px var(--sd),inset -4px -4px 9px var(--sl);
+  display:flex;flex-direction:column;gap:7px;min-height:52px;max-height:128px;overflow-y:auto;
+  scrollbar-width:thin}
+.duel-chat-empty{color:var(--muted);font-size:12.5px;text-align:center;padding:8px 4px;line-height:1.5}
+.duel-chat-msg{align-self:flex-start;max-width:88%;padding:7px 11px;border-radius:14px;
+  background:var(--bg);font-size:13px;line-height:1.45;overflow-wrap:anywhere;
+  box-shadow:3px 3px 7px var(--sd),-3px -3px 7px var(--sl)}
+.duel-chat-msg b{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:1px}
+.duel-chat-msg.mine{align-self:flex-end;background:var(--accent);color:var(--accent-text);box-shadow:none}
+.duel-chat-msg.mine b{color:inherit;opacity:.65}
+.duel-chat-phrases{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.duel-chat-phrase{padding:9px 10px;border-radius:14px;background:var(--bg);color:var(--text);
+  font-size:12.5px;font-weight:600;line-height:1.35;min-height:40px;
+  box-shadow:4px 4px 8px var(--sd),-4px -4px 8px var(--sl);transition:all .15s ease}
+.duel-chat-phrase:hover{transform:translateY(-1px)}
+.duel-chat-phrase:active{box-shadow:inset 3px 3px 7px var(--sd),inset -3px -3px 7px var(--sl);transform:scale(.97)}
+.duel-chat.cooling .duel-chat-phrase{opacity:.55}
 @media (max-width:520px){
   body.duel-mode .board{--tile:min(44px,calc((100vw - 76px)/var(--len)))}
   body.duel-mode.ar-mode .board{--tile:min(40px,calc((100vw - 76px)/var(--len)))}
@@ -382,9 +425,13 @@ body.duel-mode .board{--tile:min(52px,calc((100vw - 92px)/var(--len)))}
   .mini{width:11px;height:11px}
   .duel-panel{padding:10px 13px;gap:10px}
   .wait-code{font-size:30px;letter-spacing:7px;padding-inline-start:17px}
+  .duel-chat{padding:12px}
+  .duel-chat-phrase{font-size:12px;padding:8px 7px}
+  .duel-chat-log{max-height:112px}
 }
 @media (prefers-reduced-motion:reduce){
   .pulse-dot,.mini.new{animation:none}
+  .duel-chat-phrase{transition:none}
 }
 
 @media (max-width:520px){
@@ -506,6 +553,24 @@ body.duel-mode .board{--tile:min(52px,calc((100vw - 92px)/var(--len)))}
   </section>
 
   <div class="keyboard" id="keyboard"></div>
+
+  <!-- Duel quick-phrase chat. This single panel is moved into the
+       waiting card while waiting and into the result card at the end;
+       during play it sits here, below the keyboard. -->
+  <section class="duel-chat" id="duelChat" hidden aria-label="Duel chat">
+    <div class="duel-chat-head">
+      <span class="duel-chat-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
+        <span id="duelChatTitle">Duel chat</span>
+      </span>
+      <div class="seg duel-chat-seg" id="chatLangSeg" dir="ltr" role="group" aria-label="Chat language">
+        <button type="button" data-chat-lang="en" class="on" aria-pressed="true">EN</button>
+        <button type="button" data-chat-lang="ar" aria-pressed="false">عربي</button>
+      </div>
+    </div>
+    <div class="duel-chat-log" id="duelChatLog" aria-live="polite"></div>
+    <div class="duel-chat-phrases" id="duelChatPhrases"></div>
+  </section>
 </main>
 
 <!-- Stats -->
@@ -605,15 +670,32 @@ body.duel-mode .board{--tile:min(52px,calc((100vw - 92px)/var(--len)))}
         <input id="duelName" maxlength="16" autocomplete="off" spellcheck="false">
       </div>
       <p class="note" id="duelSettingsNote" style="margin-bottom:14px"></p>
-      <button class="btn primary big" id="duelCreate" style="width:100%;justify-content:center"><span data-i18n="createRoom">Create room</span></button>
-      <div class="divider" data-i18n="or">or</div>
-      <div class="field">
-        <label data-i18n="joinRoom">Join with a code</label>
-        <div class="row">
-          <input id="duelJoinCode" dir="ltr" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123">
-          <button class="btn primary" id="duelJoin"><span data-i18n="joinBtn">Join</span></button>
+      <section class="lobby-sec">
+        <h3 data-i18n="searchGame">Search game</h3>
+        <p class="note" data-i18n="searchDesc">Play a random opponent — no code needed.</p>
+        <button class="btn primary big" id="duelSearch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+          <span data-i18n="searchGame">Search game</span>
+        </button>
+      </section>
+      <section class="lobby-sec">
+        <h3 data-i18n="friendGame">Play with a friend</h3>
+        <p class="note" data-i18n="friendDesc">Create a room and share the code, or join with a code.</p>
+        <button class="btn big" id="duelCreate"><span data-i18n="createRoom">Create room</span></button>
+        <div class="divider" data-i18n="or">or</div>
+        <div class="field">
+          <label data-i18n="joinRoom">Join with a code</label>
+          <div class="row">
+            <input id="duelJoinCode" dir="ltr" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123">
+            <button class="btn primary" id="duelJoin"><span data-i18n="joinBtn">Join</span></button>
+          </div>
         </div>
-      </div>
+      </section>
+    </div>
+    <div id="duelSearchView" style="display:none">
+      <div class="search-status"><span class="pulse-dot"></span><span id="duelSearchText">Searching for an opponent…</span></div>
+      <p class="note search-note" id="duelSearchNote"></p>
+      <button class="btn" id="duelSearchCancel"><span data-i18n="cancelDuel">Cancel</span></button>
     </div>
     <div id="duelWaitView" style="display:none">
       <p class="note" data-i18n="shareCode" style="text-align:center;margin-bottom:10px">Send this code to your friend to join</p>
@@ -623,6 +705,7 @@ body.duel-mode .board{--tile:min(52px,calc((100vw - 92px)/var(--len)))}
         <button class="btn primary" id="duelCopyCode"><span data-i18n="copy">Copy</span></button>
         <button class="btn" id="duelCancel"><span data-i18n="cancelDuel">Cancel</span></button>
       </div>
+      <div id="duelChatWaitSlot"></div>
     </div>
   </div>
 </div>
@@ -662,6 +745,7 @@ body.duel-mode .board{--tile:min(52px,calc((100vw - 92px)/var(--len)))}
       <div><b id="rTime" dir="ltr">0:00</b><span data-i18n="time">Time</span></div>
       <div><b id="rStreak">0</b><span id="rThirdLabel" data-i18n="streak">Streak</span></div>
     </div>
+    <div id="duelChatResultSlot"></div>
     <button class="btn primary big" id="btnPlayAgain">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
       <span id="btnPlayAgainLabel" data-i18n="playAgain">Play Again</span>
@@ -748,6 +832,9 @@ meaningUnknown:"A word chosen by your friend — no dictionary entry here.",
 duel:"Duel 1v1",duelTitle:"1v1 Duel",yourName:"Your name",namePh:"e.g. Med",
 duelSettings:function(lang,len){return "The room uses your current settings: "+lang+" · "+len+" letters. First to solve the word wins.";},
 createRoom:"Create room",joinRoom:"Join with a code",joinBtn:"Join",shareCode:"Send this code to your friend to join",
+searchGame:"Search game",searchDesc:"Play a random opponent — no code needed.",
+friendGame:"Play with a friend",friendDesc:"Create a room and share the code, or join with a code.",
+searching:"Searching for an opponent…",matched:"Opponent found — duel starting!",
 cancelDuel:"Cancel",vs:"vs",player:"Player",modeDuel:"1v1 duel",
 badCode:"Room code must be 6 letters or digits.",
 connecting:"Connecting…",waitingOpp:"Waiting for opponent…",duelStarted:"Opponent joined — duel started!",
@@ -781,6 +868,9 @@ meaningUnknown:"كلمة اختارها خويك — ما لها تعريف هن
 duel:"مبارزة 1v1",duelTitle:"مبارزة 1 ضد 1",yourName:"اسمك",namePh:"مثال: محمد أمين",
 duelSettings:function(lang,len){return "الغرفة تستخدم إعداداتك الحالية: "+lang+" · "+len+" حروف. أول من يحل الكلمة يفوز.";},
 createRoom:"إنشاء غرفة",joinRoom:"انضم برمز",joinBtn:"انضم",shareCode:"أرسل الرمز لخويك عشان يدخل الغرفة",
+searchGame:"ابحث عن مباراة",searchDesc:"العب ضد خصم عشوائي — بدون أكواد.",
+friendGame:"العب ضد صديق",friendDesc:"أنشئ غرفة وشارك الرمز، أو انضم برمز من صديقك.",
+searching:"جارٍ البحث عن خصم...",matched:"وجدنا خصمًا — تبدأ المبارزة!",
 cancelDuel:"إلغاء",vs:"ضد",player:"لاعب",modeDuel:"مبارزة 1v1",
 badCode:"رمز الغرفة لازم 6 حروف أو أرقام.",
 connecting:"جاري الاتصال…",waitingOpp:"بانتظار الخصم…",duelStarted:"دخل الخصم — بدأت المبارزة!",
@@ -1351,9 +1441,14 @@ function doHint(kind){
 
 /* ================= MODALS ================= */
 function openModal(id){$(id).classList.add('open');}
-function closeModals(){document.querySelectorAll('.overlay.open').forEach(function(o){o.classList.remove('open');});}
+function closeModals(){
+  document.querySelectorAll('.overlay.open').forEach(function(o){o.classList.remove('open');});
+  syncChatPlacement(); /* the duel chat panel follows the open card */
+}
 document.querySelectorAll('.overlay').forEach(function(o){
-  o.addEventListener('click',function(e){if(e.target===o)o.classList.remove('open');});
+  o.addEventListener('click',function(e){
+    if(e.target===o){o.classList.remove('open');syncChatPlacement();}
+  });
 });
 document.querySelectorAll('[data-close]').forEach(function(b){
   b.addEventListener('click',closeModals);
@@ -1518,6 +1613,9 @@ $('chPlay').addEventListener('click',function(){
 
 document.addEventListener('keydown',function(e){
   if(e.ctrlKey||e.altKey||e.metaKey)return;
+  /* Enter/Space on a focused chat button activates that button,
+     it must not submit a guess */
+  if(e.target&&e.target.closest&&e.target.closest('#duelChat'))return;
   if(document.querySelector('.overlay.open')){
     if(e.key==='Escape')closeModals();
     return;
@@ -1536,12 +1634,167 @@ document.addEventListener('keydown',function(e){
    Protocol: wss://<server>/room/<CODE>?lang=en|ar&len=4|5|6&name=<name>
    client sends {"type":"guess","word":"..."}; the server answers
    with {"type":"state",...} or {"type":"error","message":"bad_guess"}.
+   Quick-phrase chat: client sends {"type":"chat","phraseId":0-19};
+   the server broadcasts {"type":"chat","from":"<name>","phraseId":0-19}
+   to both players (rate-limited to about one phrase per 800ms), so
+   each side renders the phrase in its own chosen chat language.
    The secret word never reaches the client until the duel ends. */
 var DUEL_SERVER='https://wordle-duel.medaminnejib.workers.dev';
 var D={active:false,inGame:false,connecting:false,ws:null,code:'',name:'',server:DUEL_SERVER,
+  searching:false,matchWs:null,
   status:'idle',prevStatus:'idle',gotState:false,leaving:false,finished:false,resultShown:false,
   pending:false,pendingFinish:null,watchdog:null,revealed:0,youDone:false,oppDone:false,oppWon:false,
   oppCount:0,miniCount:-1,youName:'',oppName:'',word:null,resultTitle:'',timerSynced:false};
+
+/* ================= DUEL CHAT (quick phrases) ================= */
+/* The EN | عربي merged button switches only the language these
+   phrases are shown in — never the game language. Only the phrase
+   id travels over the wire, so the opponent sees the same phrase
+   in whichever language they picked on their side. */
+var CHAT_PHRASES=[
+{ar:"هيا بسرعة! ⚡",en:"Hurry up! ⚡"},
+{ar:"اقتربت من الحل 👀",en:"I'm close 👀"},
+{ar:"لا تستسلم 😏",en:"Don't give up 😏"},
+{ar:"هذه سهلة!",en:"This is easy!"},
+{ar:"ما هذا التخمين؟ 😂",en:"What was that guess? 😂"},
+{ar:"أنا أسرع منك",en:"I'm faster than you"},
+{ar:"ركّز جيدًا",en:"Focus well"},
+{ar:"تبقّت لي محاولة واحدة",en:"One guess left for me"},
+{ar:"لن تحلّها قبلي",en:"You'll never solve it before me"},
+{ar:"حظك جيد اليوم",en:"You're lucky today"},
+{ar:"لعبة جيدة! 🎮",en:"GG! 🎮"},
+{ar:"مباراة جيدة",en:"Good match"},
+{ar:"هل نعيد المبارزة؟",en:"Rematch?"},
+{ar:"لقد فزت عليك! 🏆",en:"I beat you! 🏆"},
+{ar:"سأهزمك في المرة القادمة",en:"I'll beat you next time"},
+{ar:"لا تغش! 🚫",en:"No cheating! 🚫"},
+{ar:"أنت بطيء 🐢",en:"You're slow 🐢"},
+{ar:"أنا ملك الكلمات 👑",en:"I'm the word king 👑"},
+{ar:"هذه الكلمة صعبة",en:"This word is hard"},
+{ar:"انتهى الأمر 🔥",en:"It's over 🔥"}
+];
+var chatLang='en',chatLangTouched=false,chatMsgs=[],chatLastSent=0,chatCoolTimer=null;
+function chatText(id){return CHAT_PHRASES[id][chatLang];}
+function renderChat(){
+  var panel=$('duelChat');
+  panel.dir=chatLang==='ar'?'rtl':'ltr';
+  panel.setAttribute('aria-label',chatLang==='ar'?'دردشة المبارزة':'Duel chat');
+  $('duelChatTitle').textContent=chatLang==='ar'?'دردشة المبارزة':'Duel chat';
+  document.querySelectorAll('#chatLangSeg button').forEach(function(b){
+    var on=b.dataset.chatLang===chatLang;
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  document.querySelectorAll('#duelChatPhrases .duel-chat-phrase').forEach(function(b){
+    b.textContent=chatText(parseInt(b.dataset.phrase,10));
+  });
+  renderChatLog();
+}
+function renderChatLog(){
+  var log=$('duelChatLog');
+  log.innerHTML='';
+  if(!chatMsgs.length){
+    var empty=document.createElement('div');
+    empty.className='duel-chat-empty';
+    empty.textContent=chatLang==='ar'
+      ?'لا رسائل بعد — اضغط عبارة بالأسفل.'
+      :'No messages yet — tap a phrase below.';
+    log.appendChild(empty);
+    return;
+  }
+  chatMsgs.forEach(function(m){
+    var row=document.createElement('div');
+    row.className='duel-chat-msg'+(m.from===D.youName||m.from===D.name?' mine':'');
+    var who=document.createElement('b');
+    who.textContent=m.from;
+    row.appendChild(who);
+    row.appendChild(document.createTextNode(chatText(m.id)));
+    log.appendChild(row);
+  });
+  log.scrollTop=log.scrollHeight;
+}
+function clearChat(){
+  chatMsgs=[];chatLastSent=0;
+  if(chatCoolTimer){clearTimeout(chatCoolTimer);chatCoolTimer=null;}
+  $('duelChat').classList.remove('cooling');
+  renderChatLog();
+}
+/* One chat panel, three homes: the waiting card while waiting, the
+   main column below the keyboard while playing (so the board is
+   never squeezed), and the result card once the duel is finished.
+   Closing a card sends it back to the main column. */
+function syncChatPlacement(){
+  var panel=$('duelChat');
+  if(!panel)return;
+  if(typeof D==='undefined'||!D||!D.active){panel.hidden=true;return;}
+  panel.hidden=false;
+  var target;
+  if(D.status==='finished'&&$('resultModal').classList.contains('open'))
+    target=$('duelChatResultSlot');
+  else if((D.status==='connecting'||D.status==='waiting')&&$('duelModal').classList.contains('open'))
+    target=$('duelChatWaitSlot');
+  else
+    target=document.querySelector('main');
+  if(panel.parentNode!==target)target.appendChild(panel);
+}
+function sendChatPhrase(id){
+  if(!D.active)return;
+  if(!D.ws||D.ws.readyState!==1){
+    toast(t(D.status==='connecting'?'connecting':'connLost'),null,2600);
+    snd('error');buzz(50);return;
+  }
+  var now=Date.now();
+  if(now-chatLastSent<850)return; /* matches the server rate limit */
+  chatLastSent=now;
+  try{D.ws.send(JSON.stringify({type:'chat',phraseId:id}));}
+  catch(e){toast(t('connLost'),null,2600);snd('error');return;}
+  snd('type');buzz(20);
+  var panel=$('duelChat');
+  panel.classList.add('cooling');
+  if(chatCoolTimer)clearTimeout(chatCoolTimer);
+  chatCoolTimer=setTimeout(function(){panel.classList.remove('cooling');},850);
+}
+function onChatMessage(msg){
+  var id=msg.phraseId;
+  if(typeof id!=='number'||id%1!==0||id<0||id>=CHAT_PHRASES.length)return;
+  var from=(typeof msg.from==='string'&&msg.from.trim())
+    ?msg.from.trim().slice(0,24):t('player');
+  chatMsgs.push({from:from,id:id});
+  if(chatMsgs.length>30)chatMsgs.splice(0,chatMsgs.length-30);
+  renderChatLog();
+  /* the panel sits below the keyboard during play, so an incoming
+     taunt also pops as a toast where the player is looking;
+     your own echo needs no toast */
+  if(from!==D.youName&&from!==D.name){
+    toast(from+': '+chatText(id),null,2400);
+    snd('hint');buzz(30);
+  }
+}
+(function buildChat(){
+  var wrap=$('duelChatPhrases');
+  CHAT_PHRASES.forEach(function(p,i){
+    var b=document.createElement('button');
+    b.type='button';
+    b.className='duel-chat-phrase';
+    b.dataset.phrase=i;
+    b.textContent=p[chatLang];
+    b.addEventListener('click',function(){
+      sendChatPhrase(i);
+      b.blur(); /* keep physical-keyboard typing aimed at the board */
+    });
+    wrap.appendChild(b);
+  });
+  document.querySelectorAll('#chatLangSeg button').forEach(function(b){
+    b.addEventListener('click',function(){
+      chatLang=b.dataset.chatLang;
+      chatLangTouched=true;
+      renderChat(); /* phrases and the log switch language at once */
+      snd('type');
+      b.blur();
+    });
+  });
+  renderChat();
+})();
 
 function duelCodeGen(){
   var chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789',c='';
@@ -1568,6 +1821,7 @@ function syncSegs(){
 }
 function duelLobbyView(v){
   $('duelFormView').style.display=v==='form'?'block':'none';
+  $('duelSearchView').style.display=v==='search'?'block':'none';
   $('duelWaitView').style.display=v==='wait'?'block':'none';
 }
 function openDuelLobby(){
@@ -1576,7 +1830,7 @@ function openDuelLobby(){
   $('duelName').placeholder=t('namePh');
   $('duelJoinCode').value='';
   $('duelSettingsNote').textContent=t('duelSettings')(S.lang==='ar'?'عربي':'EN',S.level);
-  duelLobbyView('form');
+  duelLobbyView(D.searching?'search':'form');
   openModal('duelModal');
 }
 function duelConnect(code){
@@ -1587,18 +1841,80 @@ function duelConnect(code){
   D.name=name;D.server=DUEL_SERVER;
   startDuelSocket(server,code,name);
 }
+/* Random matchmaking, no codes: /match queues the player by language
+   and word length; the server answers {"type":"searching"} while
+   waiting, then {"type":"matched","code":"ABC123"} and closes the
+   search socket — the client then joins that duel room as usual. */
+function duelSearch(){
+  if(S.revealing||D.searching||D.active)return;
+  var name=($('duelName').value||'').trim().slice(0,16)||t('player');
+  var server=normalizeServer(DUEL_SERVER);
+  if(!server){toast(t('connFailed'),null,3400);snd('error');buzz(60);return;}
+  D.name=name;D.server=DUEL_SERVER;D.searching=true;
+  duelLobbyView('search');
+  $('duelSearchText').textContent=t('searching');
+  $('duelSearchNote').textContent=t('duelSettings')(S.lang==='ar'?'عربي':'EN',S.level);
+  openModal('duelModal');
+  var url=server+'/match?lang='+S.lang+'&len='+S.level+'&name='+encodeURIComponent(name);
+  var ws;
+  try{ws=new WebSocket(url);}catch(e){searchFailed();return;}
+  D.matchWs=ws;
+  ws.onmessage=function(ev){if(D.matchWs===ws)onMatchMessage(ev);};
+  ws.onclose=function(){if(D.matchWs===ws)searchFailed();};
+  ws.onerror=function(){};
+}
+function onMatchMessage(ev){
+  var msg;
+  try{msg=JSON.parse(ev.data);}catch(e){return;}
+  if(!msg||typeof msg!=='object')return;
+  if(msg.type==='searching'){
+    $('duelSearchText').textContent=t('searching');
+  }else if(msg.type==='matched'){
+    var code=typeof msg.code==='string'?msg.code.toUpperCase():'';
+    if(!/^[A-Z0-9]{6}$/.test(code)){searchFailed();return;}
+    if(msg.lang==='en'||msg.lang==='ar')S.lang=msg.lang;
+    if(msg.len===4||msg.len===5||msg.len===6)S.level=msg.len;
+    syncSegs();
+    stopSearchSocket();
+    toast(t('matched'),null,2300);snd('hint');buzz(40);
+    startDuelSocket(normalizeServer(DUEL_SERVER),code,D.name||t('player'));
+  }else if(msg.type==='error'){
+    searchFailed();
+  }
+}
+function stopSearchSocket(){
+  D.searching=false;
+  if(D.matchWs){var ws=D.matchWs;D.matchWs=null;try{ws.close();}catch(e){}}
+}
+function cancelSearch(){
+  if(!D.searching)return;
+  stopSearchSocket();
+  duelLobbyView('form');
+}
+function searchFailed(){
+  if(!D.searching)return;
+  stopSearchSocket();
+  duelLobbyView('form');
+  openModal('duelModal');
+  toast(t('connFailed'),null,3400);snd('error');buzz(80);
+}
 function startDuelSocket(server,code,name){
+  stopSearchSocket();
   closeDuelSocket();clearWatchdog();
   D.active=true;D.connecting=true;D.gotState=false;D.leaving=false;
   D.finished=false;D.resultShown=false;D.pending=false;D.pendingFinish=null;
   D.revealed=0;D.youDone=false;D.oppDone=false;D.oppWon=false;D.oppCount=0;D.miniCount=-1;
   D.status='connecting';D.prevStatus='idle';D.word=null;D.resultTitle='';
   D.code=code;D.youName=name;D.oppName='';D.timerSynced=false;
+  clearChat();
+  if(!chatLangTouched){chatLang=S.lang;renderChat();}
   duelLobbyView('wait');
   $('duelWaitCode').textContent=code;
   $('duelWaitText').textContent=t('connecting');
+  $('resultModal').classList.remove('open'); /* a rematch leaves the old result card */
   openModal('duelModal');
   renderDuelPanel();
+  syncChatPlacement();
   var url=server+'/room/'+encodeURIComponent(code)
     +'?lang='+S.lang+'&len='+S.level+'&name='+encodeURIComponent(name);
   var ws;
@@ -1615,12 +1931,15 @@ function newDuelRoom(){
 }
 function exitDuel(){
   var wasInGame=D.inGame||S.mode==='duel';
+  stopSearchSocket();
   D.leaving=true;closeDuelSocket();clearWatchdog();
   D.active=false;D.inGame=false;D.connecting=false;D.status='idle';D.prevStatus='idle';
   D.pending=false;D.pendingFinish=null;D.finished=false;
   document.body.classList.remove('duel-mode');
   $('duelPanel').hidden=true;
+  clearChat();
   closeModals();
+  syncChatPlacement();
   if(wasInGame){
     S.revealing=false;
     newGame('random',null,true);
@@ -1634,6 +1953,7 @@ function duelOnClose(){
     /* never reached the server: the solo game is untouched */
     D.active=false;D.status='idle';
     duelLobbyView('form');openModal('duelModal');
+    syncChatPlacement();
     toast(t('connFailed'),null,3800);snd('error');buzz(80);
     return;
   }
@@ -1649,6 +1969,7 @@ function duelFailEarly(key){
   if(!D.inGame){
     D.active=false;D.status='idle';
     duelLobbyView('form');openModal('duelModal');
+    syncChatPlacement();
   }else{
     D.status='dead';closeModals();renderDuelPanel();
   }
@@ -1659,6 +1980,7 @@ function duelOnMessage(ev){
   try{msg=JSON.parse(ev.data);}catch(e){return;}
   if(!msg||typeof msg!=='object')return;
   if(msg.type==='state')duelOnState(msg);
+  else if(msg.type==='chat')onChatMessage(msg);
   else if(msg.type==='error'){
     if(msg.message==='bad_guess'){
       duelUnlockPending();
@@ -1679,6 +2001,7 @@ function duelOnState(st){
     if(st.lang==='en'||st.lang==='ar')S.lang=st.lang;
     if(st.len===4||st.len===5||st.len===6)S.level=st.len;
     syncSegs();
+    if(!chatLangTouched){chatLang=S.lang;renderChat();}
     S.revealing=false;
     newGame('duel',null,true);
     D.inGame=true;
@@ -1707,6 +2030,7 @@ function duelOnState(st){
   }
   D.prevStatus=D.status;
   renderDuelPanel();
+  syncChatPlacement();
   updateHintBtn();
 }
 function sanitizeFbs(fbs){
@@ -1905,9 +2229,12 @@ function showDuelResult(info){
   $('btnPlayAgainLabel').textContent=t('newDuel');
   closeModals();
   openModal('resultModal');
+  syncChatPlacement(); /* GG / Rematch phrases live on the result card */
 }
 
 $('btnDuel').addEventListener('click',openDuelLobby);
+$('duelSearch').addEventListener('click',duelSearch);
+$('duelSearchCancel').addEventListener('click',cancelSearch);
 $('duelCreate').addEventListener('click',function(){duelConnect(duelCodeGen());});
 function duelJoinFromInput(){
   var code=($('duelJoinCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -1932,9 +2259,11 @@ $('btnDuelExitResult').addEventListener('click',exitDuel);
 /* closing the lobby while connecting cancels the attempt; once in
    the room, closing it just hides the waiting card (panel remains) */
 function duelAbortConnecting(){
+  cancelSearch(); /* closing the lobby also stops a random search */
   if(D.connecting&&!D.gotState&&!D.inGame){
     D.leaving=true;closeDuelSocket();clearWatchdog();
     D.active=false;D.connecting=false;D.status='idle';
+    syncChatPlacement();
   }
 }
 $('duelCloseX').addEventListener('click',duelAbortConnecting);
